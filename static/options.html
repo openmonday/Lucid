@@ -24,7 +24,7 @@
     .row select:hover, .field input:hover, .field select:hover { background-color: var(--soft-hover); }
     .field input:focus, .field select:focus { background-color: var(--card); border-color: var(--accent); }
     .gallery { display: grid; gap: 10px; padding: 13px; }
-    .gallery .tiles { --cols: 5; }
+    .gallery .tiles { --cols: 3; }
     .gallery .tr-sample, .gallery .vw-sample { height: 74px; }
     @media (max-width: 600px) { .gallery .tiles { --cols: 3; } }
     .field input:invalid:not(:focus):not(:placeholder-shown) { border-color: var(--danger); }
@@ -124,7 +124,7 @@
         <button class="switch" id="darkMode" aria-labelledby="dark-label"></button>
       </div>
       <div class="gallery">
-        <span class="label" id="translation-theme-label"><b>Translation style</b><small>How translated lines sit under the original. Veil fades and Reveal blurs them until you hover</small></span>
+        <span class="label" id="translation-theme-label"><b>Translation style</b><small>How translated lines sit under the original</small></span>
         <div class="tiles" id="translationTheme" aria-labelledby="translation-theme-label"></div>
       </div>
       <div class="gallery">

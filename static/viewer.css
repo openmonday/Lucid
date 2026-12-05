@@ -35,7 +35,7 @@
   --hl-meta: #746d5f;
   --hl-deletion: #a33f37;
   --font: "Anthropic Sans Text", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
-  --display: "Anthropic Sans Display", "Anthropic Sans Text", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+  --display: var(--font);
   --mono: "Anthropic Mono Web", ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -78,20 +78,20 @@
 
 /* Claude theme: warm paper tones */
 html[data-bt-viewer="claude"] {
-  --bg: #f8f6f3;
+  --bg: #faf9f7;
   --surface: #ffffff;
-  --text: #2b2623;
+  --text: #2b2926;
   --text-2: #5e5d59;
   --muted: #87867f;
-  --border: #e5ddd1;
-  --border-strong: #d1cfc5;
-  --ghost: #f0ebe3;
+  --border: #eae8e4;
+  --border-strong: #d8d5cf;
+  --ghost: #f4f3f0;
   --clay: #c6613f;
   --clay-soft: #f5ebe6;
-  --code-bg: #f2ece2;
-  --code-border: #ddd0be;
-  --code-text: #352f29;
-  --code-muted: #7d756a;
+  --code-bg: #f5f4f1;
+  --code-border: #e5e2dc;
+  --code-text: #2e2c29;
+  --code-muted: #78756e;
   --code-button-border: rgba(60, 45, 30, .16);
   --code-button-hover: #2d2721;
   --code-button-hover-bg: rgba(60, 45, 30, .06);
@@ -99,24 +99,24 @@ html[data-bt-viewer="claude"] {
   --code-scrollbar: rgba(60, 45, 30, .20);
   --code-scrollbar-hover: rgba(60, 45, 30, .32);
   --code-shadow: 0 1px 2px rgba(60, 45, 30, .05), 0 8px 24px rgba(60, 45, 30, .05);
-  --font: "Anthropic Sans Text", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
+  --font: "Anthropic Serif Text", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", Georgia, serif;
   --display: var(--font);
   --mono: "Anthropic Mono Web", ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   html[data-bt-viewer="claude"] {
-    --bg: #1a1714;
-    --surface: #231f1a;
+    --bg: #181716;
+    --surface: #201f1d;
     --text: #c7c3bd;
     --text-2: #c2c0b6;
     --muted: #9c9a92;
-    --border: #332e28;
-    --border-strong: #5e5d59;
-    --ghost: #2a2521;
+    --border: #2e2c29;
+    --border-strong: #52504c;
+    --ghost: #252422;
     --clay: #e08264;
     --clay-soft: #3a2a23;
-    --code-bg: #211d19;
-    --code-border: #3d352d;
+    --code-bg: #1e1d1b;
+    --code-border: #35332f;
     --code-text: #ececea;
     --code-muted: #a29e94;
     --code-button-border: rgba(255, 255, 255, .13);

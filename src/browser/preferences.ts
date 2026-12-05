@@ -32,19 +32,17 @@ export const LANGUAGES = [
 ] as const satisfies Choice<string>;
 
 /** How translation lines sit under the original text. */
-export type TranslationStyle = "quiet" | "serif" | "veil" | "blur";
+export type TranslationStyle = "quiet" | "serif";
 export const TRANSLATION_STYLES: Choice<TranslationStyle> = [
   ["quiet", "Quiet"],
   ["serif", "Serif"],
-  ["veil", "Veil"],
-  ["blur", "Reveal"],
 ];
 
 /** Markdown viewer palette and typography. */
 export type ViewerTheme = "default" | "claude" | "book";
 export const VIEWER_THEMES: Choice<ViewerTheme> = [
-  ["default", "Plain"],
-  ["claude", "Claude"],
+  ["default", "Sans"],
+  ["claude", "Warm Serif"],
   ["book", "Book"],
 ];
 

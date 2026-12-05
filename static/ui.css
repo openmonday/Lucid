@@ -146,12 +146,10 @@ select {
 .tr-sample .bt-t { margin: 5px 0 0; font-size: 1em; line-height: 1.5; white-space: nowrap; animation: none; }
 .tr-sample[data-bt-theme="quiet"] .bt-t { font-size: .97em; }
 .tr-sample[data-bt-theme="serif"] .bt-t { font-size: .98em; }
-.tr-sample[data-bt-theme="veil"] .bt-tx { opacity: .55; }
-.tr-sample[data-bt-theme="blur"] .bt-tx { filter: blur(1.6px); }
 
 /* viewer tile: a swatch of each Markdown theme */
 .vw-sample {
-  --vw-bg: #fcfcfb; --vw-fg: #151515; --vw-accent: #c6613f; --vw-font: var(--font);
+  --vw-bg: #fcfcfb; --vw-fg: #151515; --vw-accent: #c6613f; --vw-font: "Anthropic Sans Text", var(--font);
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px;
   height: 62px; padding: 9px 10px; overflow: hidden; border-radius: 8px;
   background: var(--vw-bg); color: var(--vw-fg); box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
@@ -159,11 +157,11 @@ select {
 .vw-glyph { font: 650 20px/1 var(--vw-font); letter-spacing: -.02em; }
 .vw-line { display: block; height: 4px; width: 88%; border-radius: 2px; background: currentColor; opacity: .2; }
 .vw-line.short { width: 56%; background: var(--vw-accent); opacity: .9; }
-.vw-sample[data-vw="claude"] { --vw-bg: #f8f6f3; --vw-fg: #2b2623; --vw-accent: #c6613f; }
+.vw-sample[data-vw="claude"] { --vw-bg: #faf9f7; --vw-fg: #2b2926; --vw-accent: #c6613f; --vw-font: "Anthropic Serif Text", Georgia, serif; }
 .vw-sample[data-vw="book"] { --vw-bg: #f4ecd8; --vw-fg: #3b2f22; --vw-accent: #9c4a1a; --vw-font: "Iowan Old Style", Palatino, Georgia, serif; }
 .vw-sample[data-vw="book"] .vw-glyph { font-weight: 500; font-style: italic; }
 @media (prefers-color-scheme: dark) {
   .vw-sample { --vw-bg: #151515; --vw-fg: #c7c3bd; --vw-accent: #e08264; }
-  .vw-sample[data-vw="claude"] { --vw-bg: #1a1714; --vw-fg: #c7c3bd; --vw-accent: #e08264; }
+  .vw-sample[data-vw="claude"] { --vw-bg: #181716; --vw-fg: #c7c3bd; --vw-accent: #e08264; }
   .vw-sample[data-vw="book"] { --vw-bg: #1f1a14; --vw-fg: #d9ccb4; --vw-accent: #e0a46e; }
 }

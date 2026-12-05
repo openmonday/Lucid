@@ -8,15 +8,15 @@ import type { TranslationStyle, ViewerTheme } from "../browser/preferences.ts";
 
 /** A short source line and its translation, in the user's target language. */
 const SAMPLES: Record<string, readonly [source: string, translation: string]> = {
-  "zh-Hans": ["Read clearly", "清晰阅读"],
-  "zh-Hant": ["Read clearly", "清晰閱讀"],
-  en: ["清晰阅读", "Read clearly"],
-  ja: ["Read clearly", "はっきり読む"],
-  ko: ["Read clearly", "선명하게 읽기"],
-  fr: ["Read clearly", "Lire clairement"],
-  de: ["Read clearly", "Klar lesen"],
-  es: ["Read clearly", "Leer claro"],
-  ru: ["Read clearly", "Читать ясно"],
+  "zh-Hans": ["Moon over sea", "海上生明月"],
+  "zh-Hant": ["Moon over sea", "海上生明月"],
+  en: ["海上生明月", "Moon over sea"],
+  ja: ["Moon over sea", "海上の明月"],
+  ko: ["Moon over sea", "바다 위 밝은 달"],
+  fr: ["Moon over sea", "Lune sur la mer"],
+  de: ["Moon over sea", "Mond über dem Meer"],
+  es: ["Moon over sea", "Luna sobre el mar"],
+  ru: ["Moon over sea", "Луна над морем"],
 };
 
 const span = (className: string, text = "") => {
