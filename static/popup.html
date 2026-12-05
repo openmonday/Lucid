@@ -5,11 +5,14 @@
   <meta name="color-scheme" content="light dark">
   <title>Lucid</title>
   <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="translator.css">
   <style>
     body { width: 340px; padding: 14px; }
     .row { gap: 10px; }
     .seg button { padding: 0 10px; }
-    header { display: flex; align-items: center; gap: 8px; padding: 2px 2px 14px; }
+    header { display: flex; align-items: center; gap: 8px; padding: 2px 2px 12px; }
+    .group { margin-bottom: 10px; }
+    .row { min-height: 48px; padding: 9px 13px; }
     header .brand { flex: 1; }
 
     /* primary action */
@@ -33,7 +36,7 @@
     /* language route */
     .route {
       display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: var(--r);
-      box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); padding: 9px; margin: 14px 0 12px;
+      box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); padding: 8px; margin: 12px 0 10px;
     }
     .chip {
       height: 38px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px;
@@ -45,11 +48,25 @@
     .picker { position: relative; flex: 1; min-width: 0; }
     .picker select {
       width: 100%; height: 38px; padding: 0 34px 0 13px; border: 0; border-radius: var(--r-sm);
-      background: var(--soft); font-weight: 550; cursor: pointer; appearance: none; text-overflow: ellipsis;
-      transition: background .15s;
+      background-color: var(--soft); font-weight: 550;
+      transition: background-color .15s;
     }
-    .picker select:hover { background: var(--soft-hover); }
-    .picker .caret { position: absolute; right: 11px; top: 11px; width: 16px; height: 16px; color: var(--sub); pointer-events: none; }
+    .picker select:hover { background-color: var(--soft-hover); }
+
+    /* expandable style pickers */
+    .pick summary { list-style: none; cursor: pointer; user-select: none; }
+    .pick summary::-webkit-details-marker { display: none; }
+    .pick summary:hover .current { color: var(--text); }
+    .pick + .pick, .row + .pick { border-top: 1px solid var(--line); }
+    .current { color: var(--sub); font-weight: 550; font-size: 12px; transition: color .15s; }
+    .chev { width: 15px; height: 15px; color: var(--sub); transition: transform .2s; }
+    .pick[open] .chev { transform: rotate(90deg); }
+    /* One scrollable row keeps the popup under Chrome's 600px height limit. */
+    .pick .tiles {
+      display: flex; gap: 7px; padding: 2px 11px 12px; overflow-x: auto;
+      scroll-snap-type: x proximity; scroll-padding: 0 11px; scrollbar-width: thin;
+    }
+    .pick .tile { flex: 0 0 98px; scroll-snap-align: start; }
   </style>
 </head>
 <body>
@@ -84,7 +101,6 @@
     <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     <label class="picker">
       <select id="target" aria-label="Target language"></select>
-      <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </label>
   </div>
 
@@ -109,22 +125,24 @@
       <span class="label" id="dark-label"><b>Dark mode</b><small>Follows the system theme</small></span>
       <button class="switch" id="dark-switch" aria-labelledby="dark-label"></button>
     </div>
-    <div class="row">
-      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-      <span class="label" id="translation-theme-label"><b>Translation style</b></span>
-      <div class="seg" id="translation-theme" aria-labelledby="translation-theme-label">
-        <button data-value="default"><i class="dot"></i>Plain</button>
-        <button data-value="claude"><i class="dot"></i>Claude</button>
-      </div>
-    </div>
-    <div class="row">
-      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-      <span class="label" id="viewer-theme-label"><b>Markdown viewer</b></span>
-      <div class="seg" id="viewer-theme" aria-labelledby="viewer-theme-label">
-        <button data-value="default"><i class="dot"></i>Plain</button>
-        <button data-value="claude"><i class="dot"></i>Claude</button>
-      </div>
-    </div>
+    <details class="pick" name="styles">
+      <summary class="row">
+        <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span class="label"><b>Translation style</b></span>
+        <span class="current" id="translation-current"></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </summary>
+      <div class="tiles" id="translation-theme" aria-label="Translation style"></div>
+    </details>
+    <details class="pick" name="styles">
+      <summary class="row">
+        <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span class="label"><b>Markdown viewer</b></span>
+        <span class="current" id="viewer-current"></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </summary>
+      <div class="tiles" id="viewer-theme" aria-label="Markdown viewer theme"></div>
+    </details>
   </div>
 
   <script type="module" src="popup.js"></script>

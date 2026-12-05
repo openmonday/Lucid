@@ -102,6 +102,29 @@ export function bindText(store: PreferenceStore, input: HTMLInputElement, key: S
   });
 }
 
+/** Build `[data-value]` tiles for a choice list; bind them with `bindSegmented`. */
+export function buildTiles<T extends string>(
+  container: HTMLElement,
+  choices: Choice<T>,
+  preview: (value: T) => HTMLElement,
+): void {
+  container.replaceChildren(...choices.map(([value, label]) => {
+    const tile = document.createElement("button");
+    tile.className = "tile";
+    tile.dataset.value = value;
+    const name = document.createElement("span");
+    name.className = "tile-name";
+    name.textContent = label;
+    tile.append(preview(value), name);
+    return tile;
+  }));
+}
+
+/** The display label of the stored value, for summaries such as "Style · Marker". */
+export function choiceLabel<T extends string>(choices: Choice<T>, value: T): string {
+  return choices.find(([code]) => code === value)?.[1] ?? value;
+}
+
 export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing #${id}`);

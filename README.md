@@ -9,7 +9,7 @@ A browser extension that makes web pages easier to read: bilingual translation, 
 - **Dark mode** — darkens any page to follow your system preference. Pages that already have a dark theme are left alone.
 - **Markdown viewer** — drag and drop `.md` files; supports YAML frontmatter, syntax-highlighted code, LaTeX math (KaTeX), GitHub task lists, alerts, footnotes, sanitized inline HTML, and linkable heading anchors.
 - **Local files** — works on local `.html` and `.md` files, with extra browser setup (see below).
-- **Themes** — Plain (default) or Claude, set separately for translations and the viewer.
+- **Styles** — nine translation styles (Rule, Quiet, Card, Claude, Ink, Marker, Wavy, Aurora, and Reveal, which blurs translations until you hover the paragraph) and seven Markdown viewer themes (Plain, Claude, Book, Nord, Swiss, Terminal, Aurora). Every style follows the system's light or dark mode and is previewed live in the popup and settings.
 
 ## Installation
 

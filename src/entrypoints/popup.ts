@@ -1,13 +1,16 @@
 import { sendToBackground, type TranslationState } from "../browser/messages.ts";
-import { LANGUAGES } from "../browser/preferences.ts";
+import { LANGUAGES, TRANSLATION_STYLES, VIEWER_THEMES } from "../browser/preferences.ts";
 import { ENGINES } from "../translation/engines/config.ts";
 import {
   bindSegmented,
   bindSelect,
   bindSwitch,
+  buildTiles,
+  choiceLabel,
   createPreferenceStore,
   element,
 } from "../ui/controls.ts";
+import { showSample, translationPreview, viewerPreview } from "../ui/previews.ts";
 
 const toggle = element<HTMLButtonElement>("toggle");
 const toggleLabel = element("toggle-label");
@@ -43,10 +46,22 @@ const store = await createPreferenceStore();
 bindSelect(store, element<HTMLSelectElement>("target"), "target", LANGUAGES);
 bindSegmented(store, element("scope"), "translationScope");
 bindSwitch(store, element<HTMLButtonElement>("dark-switch"), "darkMode");
+buildTiles(element("translation-theme"), TRANSLATION_STYLES, translationPreview);
+buildTiles(element("viewer-theme"), VIEWER_THEMES, viewerPreview);
 bindSegmented(store, element("translation-theme"), "translationTheme");
 bindSegmented(store, element("viewer-theme"), "viewerTheme");
 store.subscribe(values => {
+  showSample(document, values.target);
+  element("translation-current").textContent = choiceLabel(TRANSLATION_STYLES, values.translationTheme);
+  element("viewer-current").textContent = choiceLabel(VIEWER_THEMES, values.viewerTheme);
   element("engine-label").textContent = values.engine === "llm"
     ? `LLM · ${values.llmModel}`
     : (ENGINES.find(([id]) => id === values.engine)?.[1] ?? "").replace(/\s*\(.*\)$/, "");
 });
+
+// Bring the selected tile into view whenever a picker opens.
+for (const picker of document.querySelectorAll<HTMLDetailsElement>("details.pick")) {
+  picker.addEventListener("toggle", () => {
+    if (picker.open) picker.querySelector(".tile.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+}

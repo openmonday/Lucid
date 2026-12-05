@@ -1,14 +1,17 @@
 import { errorMessage, sendToBackground } from "../browser/messages.ts";
-import { LANGUAGES, THEMES, TRANSLATION_SCOPES } from "../browser/preferences.ts";
+import { LANGUAGES, TRANSLATION_SCOPES, TRANSLATION_STYLES, VIEWER_THEMES } from "../browser/preferences.ts";
 import { ENGINES, LLM_API_KEY_KEY, LLM_APIS } from "../translation/engines/config.ts";
 import {
+  bindSegmented,
   bindSelect,
   bindSwitch,
   bindText,
+  buildTiles,
   createPreferenceStore,
   element,
   isFirefox,
 } from "../ui/controls.ts";
+import { showSample, translationPreview, viewerPreview } from "../ui/previews.ts";
 
 const saved = element("saved");
 let savedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -26,8 +29,11 @@ const store = await createPreferenceStore(flashSaved);
 bindSelect(store, element<HTMLSelectElement>("target"), "target", LANGUAGES);
 bindSelect(store, element<HTMLSelectElement>("translationScope"), "translationScope", TRANSLATION_SCOPES);
 bindSelect(store, element<HTMLSelectElement>("engine"), "engine", ENGINES);
-bindSelect(store, element<HTMLSelectElement>("translationTheme"), "translationTheme", THEMES);
-bindSelect(store, element<HTMLSelectElement>("viewerTheme"), "viewerTheme", THEMES);
+buildTiles(element("translationTheme"), TRANSLATION_STYLES, translationPreview);
+buildTiles(element("viewerTheme"), VIEWER_THEMES, viewerPreview);
+bindSegmented(store, element("translationTheme"), "translationTheme");
+bindSegmented(store, element("viewerTheme"), "viewerTheme");
+store.subscribe(values => showSample(document, values.target));
 bindSelect(store, element<HTMLSelectElement>("llmApi"), "llmApi", LLM_APIS);
 bindText(store, element<HTMLInputElement>("llmBaseUrl"), "llmBaseUrl");
 bindText(store, element<HTMLInputElement>("llmModel"), "llmModel");

@@ -1,8 +1,9 @@
-import { loadPreferences, onPreferencesChanged, type Theme } from "../browser/preferences.ts";
+import { loadPreferences, onPreferencesChanged, type ViewerTheme } from "../browser/preferences.ts";
 
-function applyViewerTheme(theme: Theme) {
-  if (theme === "claude") document.documentElement.dataset.btViewer = "claude";
-  else delete document.documentElement.dataset.btViewer;
+/** viewer.css keys every palette off `<html data-bt-viewer>`; "default" needs no attribute. */
+export function applyViewerTheme(theme: ViewerTheme, root: HTMLElement = document.documentElement): void {
+  if (theme === "default") delete root.dataset.btViewer;
+  else root.dataset.btViewer = theme;
 }
 
 /** Keep the viewer palette in sync with the stored theme. */

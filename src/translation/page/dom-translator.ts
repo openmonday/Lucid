@@ -30,9 +30,9 @@ interface Job {
   line: HTMLElement;
 }
 
-function applyTheme(theme: Preferences["translationTheme"]) {
-  if (theme === "claude") document.documentElement.dataset.btTheme = "claude";
-  else delete document.documentElement.dataset.btTheme;
+/** translator.css keys every style off `data-bt-theme` on an ancestor. */
+function applyTheme(style: Preferences["translationTheme"]) {
+  document.documentElement.dataset.btTheme = style;
 }
 
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
@@ -175,7 +175,12 @@ export function createPageTranslator(): TranslatorHandle {
       return;
     }
     line.removeAttribute("data-state");
-    renderRichText(line, translated, block.replacements);
+    // Inline wrapper so styles such as a highlighter or wavy underline follow
+    // each wrapped line of text instead of the block's rectangle.
+    const text = document.createElement("span");
+    text.className = `${CLASS}x`;
+    renderRichText(text, translated, block.replacements);
+    line.replaceChildren(text);
   }
 
   function fail(job: Job, error: string) {
@@ -218,12 +223,13 @@ export function createPageTranslator(): TranslatorHandle {
     clearTimeout(scanTimer);
     clearTimeout(flushTimer);
     document.querySelectorAll(`.${CLASS}`).forEach(line => line.remove());
+    delete document.documentElement.dataset.btTheme;
     seen = new WeakSet();
     waiting = new Map();
   }
 
   onPreferencesChanged(changes => {
-    if (changes.translationTheme) applyTheme(changes.translationTheme);
+    if (changes.translationTheme && active) applyTheme(changes.translationTheme);
     // Anything that changes what the lines would say re-translates the page.
     const stale = ["translationScope", "target", "engine", "llmModel", "llmApi"] as const;
     if (active && stale.some(key => key in changes)) {

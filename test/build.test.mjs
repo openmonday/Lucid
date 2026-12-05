@@ -44,6 +44,9 @@ test("builds Chrome and Firefox artifacts outside the project directory", async 
   assert.deepEqual(manifest.options_ui, { page: "options.html", open_in_tab: false });
   assert.equal(manifest.minimum_chrome_version, undefined);
   assert.equal(manifest.options_page, undefined);
+  // Injecting the translator into local files needs a file: host permission
+  // in both browsers; Firefox also hides its "Access local files" opt-in without it.
+  assert.ok(chromeManifest.host_permissions.includes("file:///*"));
   assert.ok(manifest.host_permissions.includes("file:///*"));
   assert.deepEqual(manifest.browser_specific_settings.gecko.data_collection_permissions, {
     required: ["websiteContent"],

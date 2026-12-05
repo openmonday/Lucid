@@ -31,10 +31,31 @@ export const LANGUAGES = [
   ["ru", "Russian"],
 ] as const satisfies Choice<string>;
 
-export type Theme = "default" | "claude";
-export const THEMES: Choice<Theme> = [
+/** How translation lines sit under the original text. */
+export type TranslationStyle =
+  | "default" | "quiet" | "claude" | "card" | "marker" | "wavy" | "ink" | "aurora" | "blur";
+export const TRANSLATION_STYLES: Choice<TranslationStyle> = [
+  ["default", "Rule"],
+  ["quiet", "Quiet"],
+  ["card", "Card"],
+  ["claude", "Claude"],
+  ["ink", "Ink"],
+  ["marker", "Marker"],
+  ["wavy", "Wavy"],
+  ["aurora", "Aurora"],
+  ["blur", "Reveal"],
+];
+
+/** Markdown viewer palette and typography. */
+export type ViewerTheme = "default" | "claude" | "book" | "nord" | "swiss" | "terminal" | "aurora";
+export const VIEWER_THEMES: Choice<ViewerTheme> = [
   ["default", "Plain"],
   ["claude", "Claude"],
+  ["book", "Book"],
+  ["nord", "Nord"],
+  ["swiss", "Swiss"],
+  ["terminal", "Terminal"],
+  ["aurora", "Aurora"],
 ];
 
 export type TranslationScope = "main" | "all";
@@ -46,8 +67,8 @@ export const TRANSLATION_SCOPES: Choice<TranslationScope> = [
 export interface Preferences {
   target: string;
   translationScope: TranslationScope;
-  translationTheme: Theme;
-  viewerTheme: Theme;
+  translationTheme: TranslationStyle;
+  viewerTheme: ViewerTheme;
   darkMode: boolean;
   engine: EngineId;
   llmBaseUrl: string;
@@ -81,8 +102,8 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 const PARSERS: { [K in PreferenceKey]: (value: unknown) => Preferences[K] | undefined } = {
   target: oneOf(LANGUAGES),
   translationScope: oneOf(TRANSLATION_SCOPES),
-  translationTheme: oneOf(THEMES),
-  viewerTheme: oneOf(THEMES),
+  translationTheme: oneOf(TRANSLATION_STYLES),
+  viewerTheme: oneOf(VIEWER_THEMES),
   darkMode: flag,
   engine: oneOf(ENGINES),
   llmBaseUrl: text,
