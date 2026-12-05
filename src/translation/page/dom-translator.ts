@@ -175,8 +175,8 @@ export function createPageTranslator(): TranslatorHandle {
       return;
     }
     line.removeAttribute("data-state");
-    // Inline wrapper so styles such as a highlighter or wavy underline follow
-    // each wrapped line of text instead of the block's rectangle.
+    // Inline wrapper so per-line styles such as the fade and blur follow each
+    // wrapped line of text instead of the block's rectangle.
     const text = document.createElement("span");
     text.className = `${CLASS}x`;
     renderRichText(text, translated, block.replacements);

@@ -32,30 +32,20 @@ export const LANGUAGES = [
 ] as const satisfies Choice<string>;
 
 /** How translation lines sit under the original text. */
-export type TranslationStyle =
-  | "default" | "quiet" | "claude" | "card" | "marker" | "wavy" | "ink" | "aurora" | "blur";
+export type TranslationStyle = "quiet" | "serif" | "veil" | "blur";
 export const TRANSLATION_STYLES: Choice<TranslationStyle> = [
-  ["default", "Rule"],
   ["quiet", "Quiet"],
-  ["card", "Card"],
-  ["claude", "Claude"],
-  ["ink", "Ink"],
-  ["marker", "Marker"],
-  ["wavy", "Wavy"],
-  ["aurora", "Aurora"],
+  ["serif", "Serif"],
+  ["veil", "Veil"],
   ["blur", "Reveal"],
 ];
 
 /** Markdown viewer palette and typography. */
-export type ViewerTheme = "default" | "claude" | "book" | "nord" | "swiss" | "terminal" | "aurora";
+export type ViewerTheme = "default" | "claude" | "book";
 export const VIEWER_THEMES: Choice<ViewerTheme> = [
   ["default", "Plain"],
   ["claude", "Claude"],
   ["book", "Book"],
-  ["nord", "Nord"],
-  ["swiss", "Swiss"],
-  ["terminal", "Terminal"],
-  ["aurora", "Aurora"],
 ];
 
 export type TranslationScope = "main" | "all";
@@ -81,7 +71,7 @@ export type PreferenceKey = keyof Preferences;
 export const DEFAULT_PREFERENCES: Readonly<Preferences> = Object.freeze({
   target: "zh-Hans",
   translationScope: "main",
-  translationTheme: "default",
+  translationTheme: "quiet",
   viewerTheme: "default",
   darkMode: true,
   engine: DEFAULT_ENGINE,

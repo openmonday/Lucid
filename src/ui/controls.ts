@@ -120,7 +120,7 @@ export function buildTiles<T extends string>(
   }));
 }
 
-/** The display label of the stored value, for summaries such as "Style · Marker". */
+/** The display label of the stored value, for summaries such as "Style · Veil". */
 export function choiceLabel<T extends string>(choices: Choice<T>, value: T): string {
   return choices.find(([code]) => code === value)?.[1] ?? value;
 }

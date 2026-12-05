@@ -4,19 +4,17 @@
 
    Structure: <span class="bt-t"><span class="bt-tx">translated text</span></span>
    `.bt-t` is the block under the source; `.bt-tx` is the inline text, so
-   per-line effects (highlighter, wavy underline, gradient) follow each
-   wrapped line. Styles are chosen with `data-bt-theme` on an ancestor.
+   per-line effects (soft ink, fade, blur) follow each wrapped line.
+   Styles are chosen with `data-bt-theme` on an ancestor.
    Colors derive from the page's own text color where possible, so every
    style stays legible on light pages, dark pages, and Dark Reader. */
 
 .bt-t {
   --bt-ink: color-mix(in srgb, currentColor 80%, transparent);
-  --bt-line: color-mix(in srgb, currentColor 22%, transparent);
   display: block;
   margin: .35em 0 .75em;
-  padding: .05em 0 .05em .8em;
+  padding: .05em 0;
   border: 0;
-  border-left: 2px solid var(--bt-line);
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -37,100 +35,45 @@
 /* ---- Quiet: just a softer voice ---- */
 [data-bt-theme="quiet"] .bt-t {
   --bt-ink: color-mix(in srgb, currentColor 62%, transparent);
-  padding-left: 0;
-  border-left: 0;
   font-size: .94em;
 }
 
-/* ---- Card: a soft panel ---- */
-[data-bt-theme="card"] .bt-t {
-  --bt-ink: color-mix(in srgb, currentColor 86%, transparent);
-  padding: .5em .85em;
-  border: 1px solid color-mix(in srgb, currentColor 9%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, currentColor 4%, transparent);
-}
-
-/* ---- Claude: warm clay ---- */
-[data-bt-theme="claude"] .bt-t { --bt-ink: #b4502f; border-left-color: #d97757; }
-
-/* ---- Ink: editorial serif with an indigo rule ---- */
-[data-bt-theme="ink"] .bt-t {
+/* ---- Serif: a book page under the web page ---- */
+[data-bt-theme="serif"] .bt-t {
   --bt-ink: color-mix(in srgb, currentColor 84%, transparent);
-  padding-left: .95em;
-  border-left: 3px double #4f5bd5;
-  font-family: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  font-family: "LXGW WenKai", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
   font-size: 1em;
   letter-spacing: .01em;
 }
 
-/* ---- Marker: highlighter pen across each line ---- */
-[data-bt-theme="marker"] .bt-t {
-  --bt-ink: currentColor;
-  --bt-mark: rgba(255, 213, 79, .55);
-  padding-left: 0;
-  border-left: 0;
-}
-[data-bt-theme="marker"] .bt-tx {
-  padding: 0 .15em;
-  background: linear-gradient(transparent 52%, var(--bt-mark) 52%, var(--bt-mark) 92%, transparent 92%);
-}
-
-/* ---- Wavy: a teal squiggle under each line ---- */
-[data-bt-theme="wavy"] .bt-t {
-  --bt-ink: color-mix(in srgb, currentColor 88%, transparent);
-  padding-left: 0;
-  border-left: 0;
-}
-[data-bt-theme="wavy"] .bt-tx {
-  text-decoration: underline wavy #14a39a;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .28em;
-  text-decoration-skip-ink: none;
-}
-
-/* ---- Aurora: gradient ink ---- */
-[data-bt-theme="aurora"] .bt-t {
-  --bt-aurora: linear-gradient(100deg, #6d4aff 0%, #d9418c 52%, #e9833a 100%);
-  --bt-ink: #8a46c8;
-  padding-left: .8em;
-  border-left: 2px solid transparent;
-  border-image: var(--bt-aurora) 1;
-  font-weight: 500;
-}
-[data-bt-theme="aurora"] .bt-tx {
-  background: var(--bt-aurora);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-[data-bt-theme="aurora"] .bt-tx .katex { -webkit-text-fill-color: var(--bt-ink); }
-
-/* ---- Reveal: blurred until you hover the paragraph (for reading practice) ---- */
-[data-bt-theme="blur"] .bt-t {
+/* ---- Veil: faded until you hover the paragraph (gentler than Reveal) ---- */
+[data-bt-theme="veil"] .bt-t {
   --bt-ink: color-mix(in srgb, currentColor 82%, transparent);
-  border-left-style: dashed;
+  padding-left: .8em;
+  border-left: 2px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+[data-bt-theme="veil"] .bt-tx {
+  opacity: .56;
+  transition: opacity .22s ease;
+}
+[data-bt-theme="veil"] :hover > .bt-t .bt-tx,
+[data-bt-theme="veil"] .bt-t:hover .bt-tx,
+[data-bt-theme="veil"] .bt-t:focus-within .bt-tx { opacity: 1; }
+
+/* ---- Reveal: softly blurred until you hover the paragraph (reading practice) ---- */
+[data-bt-theme="blur"] .bt-t {
+  --bt-ink: color-mix(in srgb, currentColor 80%, transparent);
+  padding-left: .8em;
+  border-left: 2px solid color-mix(in srgb, currentColor 14%, transparent);
 }
 [data-bt-theme="blur"] .bt-tx {
-  filter: blur(5px);
-  opacity: .7;
-  transition: filter .25s ease, opacity .25s ease;
-  cursor: help;
+  filter: blur(1.5px);
+  opacity: .72;
+  transition: filter .22s ease, opacity .22s ease;
 }
 [data-bt-theme="blur"] :hover > .bt-t .bt-tx,
 [data-bt-theme="blur"] .bt-t:hover .bt-tx,
 [data-bt-theme="blur"] .bt-t:focus-within .bt-tx { filter: none; opacity: 1; }
-
-@media (prefers-color-scheme: dark) {
-  [data-bt-theme="claude"] .bt-t { --bt-ink: #eea68e; border-left-color: #e08264; }
-  [data-bt-theme="ink"] .bt-t { border-left-color: #8f9bff; }
-  [data-bt-theme="marker"] .bt-t { --bt-mark: rgba(250, 190, 40, .34); }
-  [data-bt-theme="wavy"] .bt-tx { text-decoration-color: #4fd1c5; }
-  [data-bt-theme="aurora"] .bt-t {
-    --bt-aurora: linear-gradient(100deg, #a99bff 0%, #f78fc0 52%, #ffc27a 100%);
-    --bt-ink: #d0a8ff;
-  }
-}
 
 /* ---- states (win over every style) ---- */
 html .bt-t[data-state="loading"] {

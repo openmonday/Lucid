@@ -42,12 +42,12 @@ test("change events are validated and limited to preferences", async (t) => {
   const chrome = installChrome(t);
   const seen = [];
   const unsubscribe = onPreferencesChanged((changes) => seen.push(changes));
-  await chrome.storage.sync.set({ target: "ko", translationTheme: "neon", viewerTheme: "swiss" });
+  await chrome.storage.sync.set({ target: "ko", translationTheme: "neon", viewerTheme: "book" });
   await chrome.storage.sync.set({ unrelated: true });
   await chrome.storage.local.set({ target: "fr" });
   unsubscribe();
   await chrome.storage.sync.set({ target: "en" });
-  assert.deepEqual(seen, [{ target: "ko", translationTheme: "default", viewerTheme: "swiss" }]);
+  assert.deepEqual(seen, [{ target: "ko", translationTheme: "quiet", viewerTheme: "book" }]);
 });
 
 test("the API key stays in local storage and never reaches sync", async (t) => {
@@ -68,7 +68,7 @@ test("every style choice has CSS behind it", () => {
   const viewer = read("viewer.css");
   const tiles = read("ui.css");
   for (const [style] of TRANSLATION_STYLES) {
-    if (style !== "default") assert.ok(translator.includes(`[data-bt-theme="${style}"]`), `translator.css styles ${style}`);
+    assert.ok(translator.includes(`[data-bt-theme="${style}"]`), `translator.css styles ${style}`);
   }
   for (const [theme] of VIEWER_THEMES) {
     if (theme === "default") continue;

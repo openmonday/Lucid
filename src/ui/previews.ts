@@ -42,11 +42,9 @@ export function showSample(root: ParentNode, target: string): void {
   root.querySelectorAll(".tr-sample .bt-tx").forEach(node => (node.textContent = translation));
 }
 
-const GLYPHS: Partial<Record<ViewerTheme, string>> = { terminal: ">_" };
-
 export function viewerPreview(theme: ViewerTheme): HTMLElement {
   const sample = span("vw-sample");
   sample.dataset.vw = theme;
-  sample.append(span("vw-glyph", GLYPHS[theme] ?? "Aa"), span("vw-line"), span("vw-line short"));
+  sample.append(span("vw-glyph", "Aa"), span("vw-line"), span("vw-line short"));
   return sample;
 }
