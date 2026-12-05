@@ -1,15 +1,17 @@
-import { installTranslator } from "../translation/page/dom-translator.ts";
-import { renderMarkdown } from "../markdown/render.ts";
+import type { TranslatorCommand, TranslatorReply } from "../browser/messages.ts";
+import { renderMarkdown, scrollToFragment } from "../markdown/render.ts";
 import { installViewerTheme } from "../markdown/viewer-theme.ts";
+import { createPageTranslator } from "../translation/page/dom-translator.ts";
 
-const content = document.getElementById("content")!;
-const drop = document.getElementById("drop")!;
-const notice = document.getElementById("notice")!;
+const content = document.getElementById("content") as HTMLElement;
+const drop = document.getElementById("drop") as HTMLElement;
+const notice = document.getElementById("notice") as HTMLElement;
 const picker = document.getElementById("picker") as HTMLInputElement;
 const src = new URLSearchParams(location.search).get("src");
+const translator = createPageTranslator();
 
-function fileName(src: string): string {
-  const last = src.split("/").pop() || src;
+function fileName(path: string): string {
+  const last = path.split("/").pop() || path;
   try {
     return decodeURIComponent(last);
   } catch {
@@ -19,30 +21,66 @@ function fileName(src: string): string {
 
 function show(text: string, name: string, base?: string) {
   document.title = name;
-  if (base) {
-    const el = document.createElement("base");
-    el.href = base;
-    document.head.append(el);
+  if (base && !document.querySelector("base")) {
+    const element = document.createElement("base");
+    element.href = base;
+    document.head.append(element);
   }
   renderMarkdown(content, text);
   content.hidden = false;
   drop.hidden = true;
+  scrollToFragment();
 }
-async function openFile(file: File) { show(await file.text(), file.name); }
 
-picker.addEventListener("change", () => picker.files?.[0] && openFile(picker.files[0]));
-addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("dragging"); });
-addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
-addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("dragging"); const f = e.dataTransfer?.files[0]; if (f) openFile(f); });
-
-function showReadError(src: string) {
+function showReadError(path: string) {
   notice.hidden = false;
   notice.textContent = navigator.userAgent.includes("Firefox")
-    ? `Cannot read ${src} directly. Drop the file here or choose it below.`
-    : `Cannot read ${src}. Enable "Allow access to file URLs" for this extension on chrome://extensions, or choose the file below.`;
+    ? `Cannot read ${path} directly. Drop the file here or choose it below.`
+    : `Cannot read ${path}. Enable "Allow access to file URLs" for this extension on chrome://extensions, or choose the file below.`;
 }
 
-async function init() {
+async function openFile(file: File) {
+  try {
+    show(await file.text(), file.name);
+  } catch (error) {
+    console.error("Lucid: could not read the file", error);
+    showReadError(file.name);
+  }
+}
+
+picker.addEventListener("change", () => {
+  const file = picker.files?.[0];
+  if (file) void openFile(file);
+});
+addEventListener("dragover", event => {
+  event.preventDefault();
+  document.body.classList.add("dragging");
+});
+addEventListener("dragleave", event => {
+  if (!event.relatedTarget) document.body.classList.remove("dragging");
+});
+addEventListener("drop", event => {
+  event.preventDefault();
+  document.body.classList.remove("dragging");
+  const file = event.dataTransfer?.files[0];
+  if (file) void openFile(file);
+});
+
+/** Answer the background's translator commands addressed to this tab. */
+async function listenForTranslatorCommands() {
+  const tabId = (await chrome.tabs.getCurrent())?.id;
+  if (tabId === undefined) return;
+  chrome.runtime.onMessage.addListener((message: TranslatorCommand | undefined, _sender, sendResponse) => {
+    if (message?.type !== "translator" || message.tabId !== tabId) return;
+    const reply = async (): Promise<TranslatorReply> => ({
+      active: message.action === "toggle" ? await translator.toggle() : translator.active,
+    });
+    void reply().then(sendResponse);
+    return true;
+  });
+}
+
+async function loadFromQuery() {
   if (!src?.startsWith("file://")) return;
   try {
     const response = await fetch(src);
@@ -53,7 +91,6 @@ async function init() {
   }
 }
 
+void listenForTranslatorCommands();
 void installViewerTheme();
-
-installTranslator();
-void init();
+void loadFromQuery();

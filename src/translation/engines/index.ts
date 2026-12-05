@@ -1,3 +1,4 @@
+import { errorMessage } from "../../browser/messages.ts";
 import type { EngineId, EngineSettings } from "./config.ts";
 import { llmProvider } from "./llm.ts";
 import { microsoftProvider } from "./microsoft.ts";
@@ -29,30 +30,35 @@ export interface TranslateOutcome {
   fellBack: boolean;
 }
 
+export interface TranslateOptions {
+  /** Allow falling back to Microsoft Translator. Defaults to the user's setting. */
+  fallback?: boolean;
+}
+
 export async function translateTexts(
   texts: string[],
   target: string,
   settings: EngineSettings,
+  { fallback = settings.llmFallback }: TranslateOptions = {},
 ): Promise<TranslateOutcome> {
-  const empty = (text: string) => !text.trim();
-  if (texts.every(empty)) return { translations: texts.map(() => ""), signature: signatureFor(settings), fellBack: false };
-
   // Empty blocks would confuse a batch protocol; keep their slots and skip them.
-  const indexes = texts.map((text, index) => (empty(text) ? -1 : index)).filter(index => index >= 0);
-  const payload = indexes.map(index => texts[index]);
-
+  const indexes = texts.flatMap((text, index) => (text.trim() ? [index] : []));
+  const payload = indexes.map(index => texts[index] ?? "");
   const primary = providerFor(settings.engine);
+  if (!payload.length) return merge(texts, indexes, [], primary.signature(settings), false);
+
   try {
     const translated = await primary.translate(payload, target, settings);
     return merge(texts, indexes, translated, primary.signature(settings), false);
   } catch (error) {
-    const canFallBack = settings.llmFallback && primary.id !== microsoftProvider.id;
-    if (!canFallBack) throw error;
+    if (!fallback || primary.id === microsoftProvider.id) throw error;
     try {
       const translated = await microsoftProvider.translate(payload, target, settings);
       return merge(texts, indexes, translated, microsoftProvider.signature(settings), true);
     } catch (fallbackError) {
-      throw new Error(`${primary.label} failed (${message(error)}); Microsoft Translator also failed (${message(fallbackError)})`);
+      throw new Error(
+        `${primary.label} failed (${errorMessage(error)}); Microsoft Translator also failed (${errorMessage(fallbackError)})`,
+      );
     }
   }
 }
@@ -68,10 +74,8 @@ function merge(
     throw new Error(`Engine returned ${translated.length} translations for ${indexes.length} blocks`);
   }
   const translations = texts.map(() => "");
-  indexes.forEach((index, position) => { translations[index] = translated[position]; });
+  indexes.forEach((index, position) => {
+    translations[index] = translated[position] ?? "";
+  });
   return { translations, signature, fellBack };
-}
-
-function message(error: unknown): string {
-  return String((error as Error)?.message ?? error);
 }

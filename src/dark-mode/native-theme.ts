@@ -24,33 +24,21 @@ function parseColor(value: string): RGBA | null {
 function parseColorUncached(color: string): RGBA | null {
   if (color === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
 
-  const fn = color.match(/^rgba?\((.+)\)$/);
+  const fn = /^rgba?\((.+)\)$/.exec(color)?.[1];
   if (fn) {
-    const parts = fn[1].split(/[\s,/]+/).filter(Boolean);
-    if (parts.length >= 3) {
-      const r = channel(parts[0]);
-      const g = channel(parts[1]);
-      const b = channel(parts[2]);
-      const a = parts[3] === undefined ? 1 : alpha(parts[3]);
-      if ([r, g, b, a].every(Number.isFinite)) {
-        return { r, g, b, a };
-      }
+    const [r, g, b, a] = fn.split(/[\s,/]+/).filter(Boolean);
+    if (r && g && b) {
+      const rgba = { r: channel(r), g: channel(g), b: channel(b), a: a === undefined ? 1 : alpha(a) };
+      if (Object.values(rgba).every(Number.isFinite)) return rgba;
     }
   }
 
-  const hex = color.match(/^#([0-9a-f]{3,8})$/);
+  const hex = /^#([0-9a-f]{3,8})$/.exec(color)?.[1];
   if (hex) {
-    let value = hex[1];
-    if (value.length === 3 || value.length === 4) {
-      value = [...value].map((c) => c + c).join("");
-    }
+    const value = hex.length <= 4 ? [...hex].map(c => c + c).join("") : hex;
     if (value.length === 6 || value.length === 8) {
-      return {
-        r: parseInt(value.slice(0, 2), 16),
-        g: parseInt(value.slice(2, 4), 16),
-        b: parseInt(value.slice(4, 6), 16),
-        a: value.length === 8 ? parseInt(value.slice(6, 8), 16) / 255 : 1,
-      };
+      const byte = (offset: number) => parseInt(value.slice(offset, offset + 2), 16);
+      return { r: byte(0), g: byte(2), b: byte(4), a: value.length === 8 ? byte(6) / 255 : 1 };
     }
   }
 
@@ -67,7 +55,7 @@ function parseColorUncached(color: string): RGBA | null {
     colorContext.fillStyle = color;
     colorContext.clearRect(0, 0, 1, 1);
     colorContext.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = colorContext.getImageData(0, 0, 1, 1).data;
+    const [r = 0, g = 0, b = 0, a = 0] = colorContext.getImageData(0, 0, 1, 1).data;
     return { r, g, b, a: a / 255 };
   } catch {
     return null;

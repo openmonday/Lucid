@@ -1,27 +1,26 @@
 import type {
-  ExtensionRequest,
+  BackgroundRequest,
+  BackgroundRequestType,
+  BackgroundResponses,
   FetchStylesheetResponse,
-  TranslateResponse,
+  RequestOf,
+  TestEngineResponse,
 } from "../browser/messages.ts";
-import { translateCached } from "../translation/engines/cache.ts";
+import { errorMessage } from "../browser/messages.ts";
+import { loadPreferences } from "../browser/preferences.ts";
+import { activeTab, commandTab } from "../browser/tab-translator.ts";
+import { clearCache, translateCached } from "../translation/engines/cache.ts";
+import { providerFor, translateTexts } from "../translation/engines/index.ts";
+import { loadEngineSettings } from "../translation/engines/settings.ts";
 
-async function toggle(tab?: chrome.tabs.Tab) {
-  tab ??= (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  if (!tab?.id) return;
-  try {
-    await chrome.tabs.sendMessage(tab.id, { type: "toggle" } satisfies ExtensionRequest);
-  } catch {
-    // No receiver: either the page is restricted or a file:// page without file access (Chrome only).
-    const canCheck = typeof chrome.extension?.isAllowedFileSchemeAccess === "function";
-    if (canCheck && tab.url?.startsWith("file://") && !(await chrome.extension.isAllowedFileSchemeAccess())) {
-      await chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
-    }
-  }
-}
+const TEST_SAMPLE = "Functional Core, Imperative Shell";
+const MAX_TEXTS = 64;
+const MAX_TEXT_LENGTH = 20_000;
 
 // Dark Reader needs to read cross-origin stylesheets to rewrite their colors.
 // Content-script fetch is subject to CORS; the background fetch is not.
 async function fetchStylesheet(url: string): Promise<FetchStylesheetResponse> {
+  if (!/^https?:\/\//i.test(url)) throw new Error("Only http(s) stylesheets can be fetched");
   const response = await fetch(url, { credentials: "omit" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return {
@@ -31,30 +30,52 @@ async function fetchStylesheet(url: string): Promise<FetchStylesheetResponse> {
   };
 }
 
-function errorMessage(error: unknown): string {
-  return String((error as Error)?.message ?? error);
+async function testEngine(): Promise<TestEngineResponse> {
+  const [settings, { target }] = await Promise.all([loadEngineSettings(), loadPreferences("target")]);
+  const started = performance.now();
+  const { translations } = await translateTexts([TEST_SAMPLE], target, settings, { fallback: false });
+  return {
+    ok: true,
+    translation: translations[0] ?? "",
+    engine: providerFor(settings.engine).label,
+    elapsedMs: Math.round(performance.now() - started),
+  };
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value)
+    && value.length <= MAX_TEXTS
+    && value.every(text => typeof text === "string" && text.length <= MAX_TEXT_LENGTH);
+}
+
+type Handlers = {
+  [K in BackgroundRequestType]: (message: RequestOf<K>) => Promise<BackgroundResponses[K]>;
+};
+
+const handlers: Handlers = {
+  async translate({ texts }) {
+    if (!isTextList(texts)) throw new Error("Invalid translation request");
+    return { ok: true, translations: await translateCached(texts) };
+  },
+  "test-engine": testEngine,
+  "clear-cache": async () => ({ ok: true, cleared: await clearCache() }),
+  "toggle-translation": async () => commandTab(await activeTab(), "toggle"),
+  "translation-state": async () => commandTab(await activeTab(), "state"),
+  "fetch-stylesheet": ({ url }) => fetchStylesheet(String(url)),
+};
+
+function isRequest(message: unknown): message is BackgroundRequest {
+  const type = (message as { type?: unknown } | null)?.type;
+  return typeof type === "string" && Object.hasOwn(handlers, type);
 }
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === "toggle-translate") void toggle(tab);
+  if (command === "toggle-translate") void commandTab(tab, "toggle");
 });
 
-chrome.runtime.onMessage.addListener((message: ExtensionRequest, _sender, sendResponse) => {
-  switch (message?.type) {
-    case "translate":
-      translateCached(message.texts).then(
-        translations => sendResponse({ ok: true, translations } satisfies TranslateResponse),
-        error => sendResponse({ ok: false, error: errorMessage(error) } satisfies TranslateResponse),
-      );
-      return true;
-    case "toggle-active":
-      void toggle();
-      return;
-    case "fetch-stylesheet":
-      fetchStylesheet(message.url).then(
-        sendResponse,
-        error => sendResponse({ ok: false, error: errorMessage(error) } satisfies FetchStylesheetResponse),
-      );
-      return true;
-  }
+chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+  if (!isRequest(message)) return;
+  const handle = handlers[message.type] as (request: BackgroundRequest) => Promise<unknown>;
+  handle(message).then(sendResponse, (error: unknown) => sendResponse({ ok: false, error: errorMessage(error) }));
+  return true; // Keep the channel open for the asynchronous response.
 });

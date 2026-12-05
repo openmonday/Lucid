@@ -1,107 +1,101 @@
+import { errorMessage, sendToBackground } from "../browser/messages.ts";
+import { LANGUAGES, THEMES, TRANSLATION_SCOPES } from "../browser/preferences.ts";
+import { ENGINES, LLM_API_KEY_KEY, LLM_APIS } from "../translation/engines/config.ts";
 import {
-  DEFAULT_TARGET,
-  DEFAULT_THEME,
-  DEFAULT_TRANSLATION_SCOPE,
-  LANGUAGES,
-  THEMES,
-  TRANSLATION_SCOPES,
-} from "../browser/preferences.ts";
-import type { ExtensionRequest, TranslateResponse } from "../browser/messages.ts";
-import { ENGINES, LLM_APIS, type EngineId, type LlmApiStyle } from "../translation/engines/config.ts";
-import { loadEngineSettings, saveEngineSettings } from "../translation/engines/settings.ts";
+  bindSelect,
+  bindSwitch,
+  bindText,
+  createPreferenceStore,
+  element,
+  isFirefox,
+} from "../ui/controls.ts";
 
-const select = document.getElementById("target") as HTMLSelectElement;
-const scope = document.getElementById("translationScope") as HTMLSelectElement;
-for (const [code, name] of LANGUAGES) select.add(new Option(name, code));
-for (const [code, name] of TRANSLATION_SCOPES) scope.add(new Option(name, code));
+const saved = element("saved");
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-// ---- translation engine ----
-const engine = document.getElementById("engine") as HTMLSelectElement;
-const llmApi = document.getElementById("llmApi") as HTMLSelectElement;
-const llmBaseUrl = document.getElementById("llmBaseUrl") as HTMLInputElement;
-const llmModel = document.getElementById("llmModel") as HTMLInputElement;
-const llmApiKey = document.getElementById("llmApiKey") as HTMLInputElement;
-const llmFallback = document.getElementById("llmFallback") as HTMLInputElement;
-const llmConfig = document.getElementById("llm-config") as HTMLFieldSetElement;
-const testButton = document.getElementById("llm-test") as HTMLButtonElement;
-const testResult = document.getElementById("llm-test-result") as HTMLParagraphElement;
-
-for (const [code, name] of ENGINES) engine.add(new Option(name, code));
-for (const [code, name] of LLM_APIS) llmApi.add(new Option(name, code));
-
-function syncVisibility() {
-  llmConfig.disabled = engine.value !== "llm";
+function flashSaved(error?: unknown) {
+  saved.textContent = error ? `Could not save: ${errorMessage(error)}` : "Saved";
+  saved.classList.toggle("error", Boolean(error));
+  saved.classList.add("show");
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => saved.classList.remove("show"), error ? 5000 : 1400);
 }
 
-async function saveEngineSettingsForm() {
-  await saveEngineSettings({
-    engine: engine.value as EngineId,
-    llmBaseUrl: llmBaseUrl.value,
-    llmModel: llmModel.value,
-    llmApi: llmApi.value as LlmApiStyle,
-    llmApiKey: llmApiKey.value,
-    llmFallback: llmFallback.checked,
-  });
-}
+const store = await createPreferenceStore(flashSaved);
 
-engine.addEventListener("change", async () => {
-  syncVisibility();
-  await saveEngineSettingsForm();
-  testResult.textContent = "";
+bindSelect(store, element<HTMLSelectElement>("target"), "target", LANGUAGES);
+bindSelect(store, element<HTMLSelectElement>("translationScope"), "translationScope", TRANSLATION_SCOPES);
+bindSelect(store, element<HTMLSelectElement>("engine"), "engine", ENGINES);
+bindSelect(store, element<HTMLSelectElement>("translationTheme"), "translationTheme", THEMES);
+bindSelect(store, element<HTMLSelectElement>("viewerTheme"), "viewerTheme", THEMES);
+bindSelect(store, element<HTMLSelectElement>("llmApi"), "llmApi", LLM_APIS);
+bindText(store, element<HTMLInputElement>("llmBaseUrl"), "llmBaseUrl");
+bindText(store, element<HTMLInputElement>("llmModel"), "llmModel");
+bindSwitch(store, element<HTMLButtonElement>("darkMode"), "darkMode");
+
+const fallback = element<HTMLInputElement>("llmFallback");
+fallback.addEventListener("change", () => void store.set("llmFallback", fallback.checked));
+
+const llmConfig = element("llm-config");
+const testResult = element("llm-test-result");
+store.subscribe((values, changed) => {
+  fallback.checked = values.llmFallback;
+  llmConfig.setAttribute("aria-disabled", String(values.engine !== "llm"));
+  if (changed.some(key => key.startsWith("llm") || key === "engine")) testResult.replaceChildren();
 });
-for (const element of [llmBaseUrl, llmModel]) {
-  element.addEventListener("change", () => void saveEngineSettingsForm());
-}
-for (const element of [llmApi, llmApiKey, llmFallback]) {
-  element.addEventListener("change", () => void saveEngineSettingsForm());
-}
 
+// ---- API key (local storage only) ----
+const apiKey = element<HTMLInputElement>("llmApiKey");
+const reveal = element<HTMLButtonElement>("reveal-key");
+const storedKey = (await chrome.storage.local.get(LLM_API_KEY_KEY))[LLM_API_KEY_KEY];
+apiKey.value = typeof storedKey === "string" ? storedKey : "";
+apiKey.addEventListener("change", () => {
+  chrome.storage.local.set({ [LLM_API_KEY_KEY]: apiKey.value.trim() }).then(() => flashSaved(), flashSaved);
+});
+reveal.addEventListener("click", () => {
+  const show = apiKey.type === "password";
+  apiKey.type = show ? "text" : "password";
+  reveal.textContent = show ? "Hide" : "Show";
+  reveal.setAttribute("aria-pressed", String(show));
+});
+
+// ---- connection test ----
+const testButton = element<HTMLButtonElement>("llm-test");
 testButton.addEventListener("click", async () => {
+  // A field still being edited has not fired `change` yet.
+  (document.activeElement as HTMLElement | null)?.blur();
   testButton.disabled = true;
-  testResult.textContent = "Translating…";
-  try {
-    await saveEngineSettingsForm();
-    const response: TranslateResponse = await chrome.runtime.sendMessage({
-      type: "translate",
-      texts: ["Functional Core, Imperative Shell"],
-    } satisfies ExtensionRequest);
-    testResult.textContent = response.ok
-      ? response.translations[0]
-      : `Failed: ${response.error}`;
-  } catch (error) {
-    testResult.textContent = `Failed: ${String((error as Error)?.message ?? error)}`;
-  } finally {
-    testButton.disabled = false;
+  testResult.className = "result";
+  testResult.textContent = "Translating a sample…";
+  const response = await sendToBackground({ type: "test-engine" });
+  testButton.disabled = false;
+  testResult.className = `result ${response.ok ? "ok" : "fail"}`;
+  if (!response.ok) {
+    testResult.textContent = `Failed: ${response.error}`;
+    return;
   }
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  meta.textContent = `${response.engine} · ${response.elapsedMs} ms`;
+  testResult.replaceChildren(response.translation, meta);
 });
 
-async function load() {
-  const values = await chrome.storage.sync.get({
-    target: DEFAULT_TARGET,
-    translationScope: DEFAULT_TRANSLATION_SCOPE,
-    translationTheme: DEFAULT_THEME,
-    viewerTheme: DEFAULT_THEME,
-  });
-  select.value = values.target as string;
-  scope.value = values.translationScope as string;
-  (document.getElementById("translationTheme") as HTMLSelectElement).value = values.translationTheme as string;
-  (document.getElementById("viewerTheme") as HTMLSelectElement).value = values.viewerTheme as string;
+// ---- shortcut ----
+const commands = await chrome.commands.getAll();
+const shortcut = commands.find(command => command.name === "toggle-translate")?.shortcut;
+element("shortcut-key").textContent = shortcut || "Not set";
+element("shortcut-help").textContent = isFirefox
+  ? "Change it in about:addons → ⚙ → Manage Extension Shortcuts"
+  : "Change it at chrome://extensions/shortcuts";
 
-  const settings = await loadEngineSettings();
-  engine.value = settings.engine;
-  llmBaseUrl.value = settings.llmBaseUrl;
-  llmModel.value = settings.llmModel;
-  llmApi.value = settings.llmApi;
-  llmApiKey.value = settings.llmApiKey;
-  llmFallback.checked = settings.llmFallback;
-  syncVisibility();
-}
-
-for (const id of ["translationTheme", "viewerTheme"] as const) {
-  const element = document.getElementById(id) as HTMLSelectElement;
-  for (const [code, name] of THEMES) element.add(new Option(name, code));
-  element.addEventListener("change", () => chrome.storage.sync.set({ [id]: element.value }));
-}
-select.addEventListener("change", () => chrome.storage.sync.set({ target: select.value }));
-scope.addEventListener("change", () => chrome.storage.sync.set({ translationScope: scope.value }));
-void load();
+// ---- cache ----
+const clearButton = element<HTMLButtonElement>("clear-cache");
+const cacheStatus = element("cache-status");
+clearButton.addEventListener("click", async () => {
+  clearButton.disabled = true;
+  const response = await sendToBackground({ type: "clear-cache" });
+  clearButton.disabled = false;
+  cacheStatus.textContent = response.ok
+    ? `Cleared ${response.cleared.toLocaleString()} cached translations`
+    : `Could not clear the cache: ${response.error}`;
+});

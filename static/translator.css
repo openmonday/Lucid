@@ -1,0 +1,60 @@
+/* Bilingual translation lines. Injected into pages with scripting.insertCSS
+   (immune to page CSP) and linked from the Markdown viewer. */
+.bt-t {
+  display: block;
+  margin: .35em 0 .7em;
+  padding: .05em 0 .05em .75em;
+  border-left: 2px solid rgba(0, 0, 0, .18);
+  color: inherit;
+  opacity: .82;
+  font-size: .96em;
+  line-height: 1.6;
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+  text-align: left;
+  text-indent: 0;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+}
+@media (prefers-color-scheme: dark) {
+  .bt-t { border-left-color: rgba(255, 255, 255, .18); }
+}
+
+html[data-bt-theme="claude"] .bt-t { border-left-color: #c6613f; color: #b4502f; opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  html[data-bt-theme="claude"] .bt-t { border-left-color: #e08264; color: #eea68e; }
+}
+
+.bt-t[data-state="loading"] {
+  min-height: 1.3em;
+  border-left-color: transparent;
+  border-radius: 6px;
+  color: transparent;
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(128, 128, 128, .12) 25%, rgba(128, 128, 128, .24) 50%, rgba(128, 128, 128, .12) 75%);
+  background-size: 200% 100%;
+  animation: bt-shimmer 1.2s linear infinite;
+}
+.bt-t[data-state="error"],
+html[data-bt-theme="claude"] .bt-t[data-state="error"] {
+  border-left-color: #dc2626;
+  color: #dc2626;
+  opacity: 1;
+  font-size: .85em;
+  cursor: pointer;
+}
+.bt-t[data-state="error"]:hover { text-decoration: underline; }
+.bt-t:not([data-state]) { animation: bt-in .25s ease-out; }
+
+@keyframes bt-shimmer { to { background-position: -200% 0; } }
+@keyframes bt-in { from { opacity: 0; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bt-t { animation: none !important; }
+}
+
+.bt-t .katex { color: inherit; }
+.bt-t .bt-math-display { display: block; max-width: 100%; }
+.bt-t .katex-display { margin: .4em 0; padding-bottom: .2em; overflow-x: auto; overflow-y: hidden; }
+.bt-t .katex-error { color: #dc2626; }

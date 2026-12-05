@@ -1,179 +1,128 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
   <title>Lucid</title>
+  <link rel="stylesheet" href="ui.css">
   <style>
-    :root{
-      color-scheme:light dark;
-      --bg:#f6f7f9;--card:#fff;--soft:#eef0f3;--soft-hover:#e6e9ee;
-      --text:#1b1d21;--sub:#71757c;--line:rgba(0,0,0,.07);
-      --accent:#1a62e8;--accent-2:#4f8bff;--accent-ink:#fff;--accent-soft:rgba(26,98,232,.1);
-      --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(16,24,40,.08);
-      --shadow-sm:0 1px 2px rgba(16,24,40,.06);
-      --r:16px;--r-sm:11px;
-    }
-    @media(prefers-color-scheme:dark){:root{
-      --bg:#131417;--card:#1d1f23;--soft:#282b31;--soft-hover:#31343b;
-      --text:#f1f2f4;--sub:#9a9ea6;--line:rgba(255,255,255,.08);
-      --accent:#5a9bff;--accent-2:#7cb0ff;--accent-ink:#0a1627;--accent-soft:rgba(90,155,255,.16);
-      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.5);
-      --shadow-sm:0 1px 2px rgba(0,0,0,.4);
-    }}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{width:320px;padding:14px;background:var(--bg);color:var(--text);
-      font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-    button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-    svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-
-    /* header */
-    header{display:flex;align-items:center;gap:10px;padding:2px 2px 14px}
-    .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
-      background:linear-gradient(135deg,var(--accent-2),var(--accent));box-shadow:var(--shadow-sm);flex:none}
-    .logo svg{width:19px;height:19px;stroke:#fff;stroke-width:2}
-    .brand{flex:1;min-width:0}
-    .brand h1{font-size:15px;font-weight:650;letter-spacing:-.2px}
-    .brand p{font-size:11px;color:var(--sub);margin-top:1px}
-    .icon-btn{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--sub);transition:background .15s,color .15s}
-    .icon-btn:hover{background:var(--soft);color:var(--text)}
-    .icon-btn svg{width:17px;height:17px}
-    kbd{font:600 10px/1 inherit;padding:4px 7px;border-radius:6px;background:var(--soft);color:var(--sub);letter-spacing:.3px}
+    body { width: 340px; padding: 14px; }
+    .row { gap: 10px; }
+    .seg button { padding: 0 10px; }
+    header { display: flex; align-items: center; gap: 8px; padding: 2px 2px 14px; }
+    header .brand { flex: 1; }
 
     /* primary action */
-    .go{position:relative;width:100%;height:50px;display:flex;align-items:center;justify-content:center;gap:9px;
-      border-radius:var(--r);background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink);
-      font-weight:650;font-size:14.5px;box-shadow:var(--shadow);margin-bottom:14px;
-      transition:filter .15s,transform .07s,box-shadow .15s}
-    .go svg{width:19px;height:19px;stroke:currentColor;stroke-width:2}
-    .go:hover{filter:brightness(1.06)}
-    .go:active{transform:scale(.985)}
+    .go {
+      position: relative; width: 100%; height: 50px; display: flex; align-items: center; justify-content: center; gap: 9px;
+      border-radius: var(--r); background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink);
+      font-weight: 650; font-size: 14.5px; box-shadow: var(--shadow);
+      transition: filter .15s, transform .07s, box-shadow .15s, background .2s, color .2s;
+    }
+    .go svg { width: 19px; height: 19px; stroke-width: 2; }
+    .go:hover:not(:disabled) { filter: brightness(1.06); }
+    .go:active:not(:disabled) { transform: scale(.985); }
+    .go[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
+    .go:disabled { background: var(--soft); color: var(--sub); box-shadow: none; opacity: 1; }
+    .go .icon-off { display: none; }
+    .go[aria-pressed="true"] .icon-on { display: none; }
+    .go[aria-pressed="true"] .icon-off { display: block; }
+    .hint { min-height: 0; margin: 7px 4px 0; color: var(--sub); font-size: 11.5px; text-align: center; }
+    .hint:empty { display: none; }
 
     /* language route */
-    .route{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:var(--r);
-      box-shadow:var(--shadow-sm),0 0 0 1px var(--line);padding:9px;margin-bottom:12px}
-    .chip{height:38px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 13px;
-      border-radius:var(--r-sm);background:var(--soft);white-space:nowrap;font-weight:550}
-    .chip.fixed{width:84px;color:var(--sub);gap:7px}
-    .chip.fixed svg{width:15px;height:15px}
-    .route .sep{color:var(--sub);width:17px;height:17px}
-    .dd{position:relative;flex:1;min-width:0}
-    .dd-btn{width:100%;justify-content:space-between;transition:background .15s}
-    .dd-btn:hover{background:var(--soft-hover)}
-    .dd-btn span{overflow:hidden;text-overflow:ellipsis}
-    .dd-btn .caret{width:15px;height:15px;color:var(--sub);transition:transform .18s}
-    .dd.open .dd-btn .caret{transform:rotate(180deg)}
-    .menu{position:absolute;z-index:5;top:46px;right:0;width:214px;max-height:216px;overflow:auto;
-      padding:6px;border-radius:14px;background:var(--card);box-shadow:var(--shadow),0 0 0 1px var(--line);display:none}
-    .dd.open .menu{display:block;animation:pop .14s ease-out}
-    @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
-    .menu button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 11px;
-      border-radius:9px;text-align:left;transition:background .12s}
-    .menu button:hover{background:var(--soft)}
-    .menu button.sel{color:var(--accent);font-weight:600}
-    .menu button .tick{width:15px;height:15px;opacity:0}
-    .menu button.sel .tick{opacity:1}
-
-    /* settings section */
-    .group-label{display:flex;align-items:center;gap:7px;padding:2px 6px 8px;color:var(--sub);
-      font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
-    .group-label svg{width:13px;height:13px}
-    .group{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-sm),0 0 0 1px var(--line);
-      overflow:hidden;margin-bottom:12px}
-    .row{display:flex;align-items:center;gap:11px;padding:11px 13px}
-    .row+.row{border-top:1px solid var(--line)}
-    .row>.ri{color:var(--sub);width:17px;height:17px}
-    .row .label{flex:1;min-width:0}
-    .row .label b{display:block;font-weight:550}
-    .row .label small{color:var(--sub);font-size:11px}
-
-    /* toggle switch */
-    .switch{position:relative;width:42px;height:25px;border-radius:13px;background:var(--soft);
-      transition:background .22s;flex:none}
-    .switch::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;
-      background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .22s}
-    .switch.on{background:var(--accent)}
-    .switch.on::after{transform:translateX(17px)}
-
-    /* segmented control */
-    .seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--soft);flex:none}
-    .seg button{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 13px;
-      border-radius:9px;color:var(--sub);font-weight:550;transition:background .15s,color .15s,box-shadow .15s}
-    .seg button.active{background:var(--card);color:var(--text);box-shadow:var(--shadow-sm)}
-    .dot{width:10px;height:10px;border-radius:50%;background:#8c8f95}
-    [data-theme=claude] .dot{background:#d8795b}
+    .route {
+      display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: var(--r);
+      box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); padding: 9px; margin: 14px 0 12px;
+    }
+    .chip {
+      height: 38px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px;
+      border-radius: var(--r-sm); background: var(--soft); white-space: nowrap; font-weight: 550;
+    }
+    .chip.fixed { width: 84px; color: var(--sub); }
+    .chip.fixed svg { width: 15px; height: 15px; }
+    .route .sep { color: var(--sub); width: 17px; height: 17px; }
+    .picker { position: relative; flex: 1; min-width: 0; }
+    .picker select {
+      width: 100%; height: 38px; padding: 0 34px 0 13px; border: 0; border-radius: var(--r-sm);
+      background: var(--soft); font-weight: 550; cursor: pointer; appearance: none; text-overflow: ellipsis;
+      transition: background .15s;
+    }
+    .picker select:hover { background: var(--soft-hover); }
+    .picker .caret { position: absolute; right: 11px; top: 11px; width: 16px; height: 16px; color: var(--sub); pointer-events: none; }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo">
-      <svg viewBox="0 0 24 24"><path d="M4 7h7M7.5 7v10M5 17c2.5-1 4-3 4.5-6M9.5 11c.5 3 2 5 4.5 6"/><path d="M13 20l4-9 4 9M14.5 17h5"/></svg>
-    </div>
     <div class="brand">
-      <h1>Lucid</h1>
-      <p>Bilingual translation</p>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7h7M7.5 7v10M5 17c2.5-1 4-3 4.5-6M9.5 11c.5 3 2 5 4.5 6"/><path d="M13 20l4-9 4 9M14.5 17h5"/></svg>
+      </div>
+      <div>
+        <h1>Lucid</h1>
+        <p id="engine-label">Bilingual translation</p>
+      </div>
     </div>
-    <kbd id="shortcut-key"></kbd>
+    <kbd id="shortcut-key" title="Keyboard shortcut"></kbd>
     <button class="icon-btn" id="open-settings" type="button" title="All settings" aria-label="All settings">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
     </button>
   </header>
 
-  <button class="go" id="toggle" type="button">
-    <svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 9c1 3 3 5 6 6M12 9c-1 3-3 5-6 6M13 20l4-9 4 9M14.5 17h5"/></svg>
-    Translate this page
+  <button class="go" id="toggle" type="button" aria-pressed="false">
+    <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 9c1 3 3 5 6 6M12 9c-1 3-3 5-6 6M13 20l4-9 4 9M14.5 17h5"/></svg>
+    <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    <span id="toggle-label">Translate this page</span>
   </button>
+  <p class="hint" id="toggle-hint" role="status"></p>
 
   <div class="route">
-    <div class="chip fixed">
-      <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.5 6.5a16 16 0 0 0 15 0M4.5 17.5a16 16 0 0 1 15 0"/></svg>
+    <div class="chip fixed" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       Auto
     </div>
-    <svg class="sep" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    <div class="dd" id="dd">
-      <button class="chip dd-btn" id="dd-btn" type="button">
-        <span id="dd-label"></span>
-        <svg class="caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <div class="menu" id="menu" role="listbox"></div>
-    </div>
+    <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    <label class="picker">
+      <select id="target" aria-label="Target language"></select>
+      <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
   </div>
 
   <div class="group">
     <div class="row">
-      <svg class="ri" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
-      <span class="label"><b>What to translate</b><small>Main text skips menus and buttons</small></span>
-      <div class="seg" data-scope-group>
-        <button type="button" data-scope="main">Main</button>
-        <button type="button" data-scope="all">All</button>
+      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+      <span class="label" id="scope-label"><b>What to translate</b><small>Main skips menus</small></span>
+      <div class="seg" id="scope" aria-labelledby="scope-label">
+        <button data-value="main">Main</button>
+        <button data-value="all">All</button>
       </div>
     </div>
   </div>
 
   <div class="group-label">
-    <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20c1.4 0 2-1 2-2 0-.7-.4-1.3-.9-1.8-.5-.5-.6-1.2-.1-1.7.3-.3.7-.5 1.1-.5H16a6 6 0 0 0 6-6c0-4.4-4.5-8-10-8Z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20c1.4 0 2-1 2-2 0-.7-.4-1.3-.9-1.8-.5-.5-.6-1.2-.1-1.7.3-.3.7-.5 1.1-.5H16a6 6 0 0 0 6-6c0-4.4-4.5-8-10-8Z"/></svg>
     Appearance
   </div>
   <div class="group">
     <div class="row">
-      <svg class="ri" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
-      <span class="label"><b>Dark mode</b><small>Auto-darken web pages</small></span>
-      <button class="switch" id="dark-switch" type="button" aria-label="Dark mode"></button>
+      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
+      <span class="label" id="dark-label"><b>Dark mode</b><small>Follows the system theme</small></span>
+      <button class="switch" id="dark-switch" aria-labelledby="dark-label"></button>
     </div>
     <div class="row">
-      <svg class="ri" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-      <span class="label"><b>Translation style</b></span>
-      <div class="seg" data-theme-group="translationTheme">
-        <button type="button" data-theme="default"><i class="dot"></i>Plain</button>
-        <button type="button" data-theme="claude"><i class="dot"></i>Claude</button>
+      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      <span class="label" id="translation-theme-label"><b>Translation style</b></span>
+      <div class="seg" id="translation-theme" aria-labelledby="translation-theme-label">
+        <button data-value="default"><i class="dot"></i>Plain</button>
+        <button data-value="claude"><i class="dot"></i>Claude</button>
       </div>
     </div>
     <div class="row">
-      <svg class="ri" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-      <span class="label"><b>Markdown viewer</b></span>
-      <div class="seg" data-theme-group="viewerTheme">
-        <button type="button" data-theme="default"><i class="dot"></i>Plain</button>
-        <button type="button" data-theme="claude"><i class="dot"></i>Claude</button>
+      <svg class="ri" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <span class="label" id="viewer-theme-label"><b>Markdown viewer</b></span>
+      <div class="seg" id="viewer-theme" aria-labelledby="viewer-theme-label">
+        <button data-value="default"><i class="dot"></i>Plain</button>
+        <button data-value="claude"><i class="dot"></i>Claude</button>
       </div>
     </div>
   </div>

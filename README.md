@@ -4,10 +4,10 @@ A browser extension that makes web pages easier to read: bilingual translation, 
 
 ## Features
 
-- **Bilingual translation** — press **Alt+A** to toggle translation lines on the current page. Translation runs as you scroll and only sends visible blocks.
+- **Bilingual translation** — press **Alt+A** to toggle translation lines on the current page. Translation runs as you scroll, only sends visible blocks, and skips text already in the target language. A failed line can be clicked to retry.
 - **Translation engines** — Microsoft Translator by default, or an OpenAI-compatible LLM (configured on the options page), with automatic fallback to Microsoft.
 - **Dark mode** — darkens any page to follow your system preference. Pages that already have a dark theme are left alone.
-- **Markdown viewer** — drag and drop `.md` files; supports YAML frontmatter, syntax-highlighted code, and LaTeX math (KaTeX).
+- **Markdown viewer** — drag and drop `.md` files; supports YAML frontmatter, syntax-highlighted code, LaTeX math (KaTeX), GitHub task lists, alerts, footnotes, sanitized inline HTML, and linkable heading anchors.
 - **Local files** — works on local `.html` and `.md` files, with extra browser setup (see below).
 - **Themes** — Plain (default) or Claude, set separately for translations and the viewer.
 
@@ -35,41 +35,46 @@ For permanent installation and signing, see [INSTALL-FIREFOX.md](INSTALL-FIREFOX
 
 ## Development
 
-- `npm run build` — build Chrome/Edge into `dist/`
-- `npm run build:firefox` — build Firefox/Zen into `dist-firefox/`
-- `npm run package:firefox` — build and package `lucid.xpi`
-- `npm run typecheck` — TypeScript check
-- `npm test` — unit tests (requires Node 22.18 or newer)
+- `npm run build` / `npm run build:firefox` — minified production build into `dist/` or `dist-firefox/`
+- `npm run dev` / `npm run dev:firefox` — unminified build with inline source maps that rebuilds on change (reload the extension afterwards; restart to pick up `static/` changes)
+- `npm run package:firefox` — build, verify, and package `lucid.xpi`
+- `npm run check` — TypeScript check plus unit tests (requires Node 22.18 or newer)
 
-### Project layout
+### Architecture
+
+Only dark mode runs on every page. The translator, which bundles KaTeX, is injected into a tab with `chrome.scripting` the first time translation is turned on, together with its stylesheet (`insertCSS` is not subject to page CSP). The Markdown renderer runs only on local Markdown files, and the extension's own viewer page bundles both.
 
 ```text
 src/
-  entrypoints/          Background, content scripts, popup, options, and viewer
-  browser/              Shared message contracts and user preference defaults
+  entrypoints/          Background, content script, on-demand translator, popup, options, viewer
+  browser/              Typed messages, validated preferences, and tab translator control
+  ui/                   Preference-bound controls shared by the popup and options page
   translation/page/     DOM block extraction and bilingual line rendering
-  translation/engines/  Provider registry, engine settings, and persistent cache
+  translation/engines/  Provider registry, engine settings, and the LRU translation cache
   dark-mode/            Dark Reader integration and native theme detection
   markdown/             Rendering, frontmatter, and the viewer palette
 scripts/                Browser builds, icon generation, and Firefox packaging
 static/                 Base manifest, extension pages, styles, and icons
+test/                   Node unit tests (happy-dom for DOM extraction)
 ```
 
-Both builds use `static/manifest.json`; the build derives Firefox's variant. Entrypoint source files can move without changing the bundle names referenced by the manifest or extension pages. To regenerate the checked-in icons from `assets/icon.svg`, run `npm run build:icons`.
+Every stored setting is declared once in `src/browser/preferences.ts` with its default and allowed values; reads are validated there, so an unknown stored value falls back to the default. Background requests and their responses are typed together in `src/browser/messages.ts`.
+
+Both builds use `static/manifest.json`; the build derives Firefox's variant. To regenerate the checked-in icons from `assets/icon.svg`, run `npm run build:icons`.
 
 ## Translation Engines
 
 - **Microsoft Translator** (default, free) uses the same endpoint as the public Bing translator page.
 - **Custom LLM** uses any OpenAI-compatible API. Enter the base URL, model, and API key in the options page. The key is stored in `chrome.storage.local`, not in sync storage.
 
-Translations are cached locally. Nothing is sent to an LLM endpoint unless you select an LLM engine.
+Translations are cached locally (least recently used first out, within a size budget that fits browser storage) and can be cleared on the options page. **Test connection** on the options page always calls the selected engine directly, without the cache or the Microsoft fallback, so it reports the engine's real status. Nothing is sent to an LLM endpoint unless you select an LLM engine.
 
 ## Troubleshooting
 
 - **Local files are not translated or rendered (Chrome)** — enable **Allow access to file URLs** in `chrome://extensions` → Lucid → Details, then reload the page.
 - **Markdown shows as raw text or without images (Firefox/Zen)** — enable **Access local files on your computer** in `about:addons` → Lucid → Permissions, then reopen the tab.
 - **Firefox refuses a permanent install** — stable Firefox and Zen require a signed XPI. See [INSTALL-FIREFOX.md](INSTALL-FIREFOX.md).
-- **Translation lines do not appear** — check the browser console, confirm access to `bing.com`, then press Alt+A again.
+- **Translation lines do not appear** — open the popup: it explains pages Lucid cannot run on (browser pages, extension stores, or local files without file access). Otherwise check the service worker console and confirm access to `bing.com`.
 
 ## License
 

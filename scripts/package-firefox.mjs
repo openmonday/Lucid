@@ -1,30 +1,31 @@
 import { execFileSync } from "node:child_process";
 import { globSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { buildExtension, projectRoot } from "./build-extension.mjs";
+import { buildExtension, bundleFiles, projectRoot } from "./build-extension.mjs";
 
 const iconPaths = (icons) => typeof icons === "string" ? [icons] : Object.values(icons ?? {});
 
-export function verifyFirefoxBuild(dist) {
-  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8"));
-  // Firefox ignores background.service_worker. An archive without scripts can
-  // look valid but will have no working background page.
-  const backgroundScripts = manifest.background?.scripts;
-  if (!Array.isArray(backgroundScripts) || !backgroundScripts.length) {
-    throw new Error("Firefox manifest must define background.scripts");
-  }
-  if (!manifest.browser_specific_settings?.gecko?.data_collection_permissions) {
-    throw new Error("Firefox manifest must declare data_collection_permissions (Firefox 140+)");
-  }
+// Loaded by extension pages or injected at runtime, not named by the manifest.
+const RUNTIME_FILES = [
+  "viewer.html", "viewer.css", "ui.css", "translator.css", "vendor/katex/katex.min.css",
+];
 
+/** Check that every file the manifest and runtime reference exists in `dist`. */
+export function verifyBuild(dist) {
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8"));
+  if (!manifest.permissions?.includes("scripting")) {
+    throw new Error("Manifest must request the scripting permission to inject the translator");
+  }
   const files = new Set([
-    // These are loaded by extension pages, not directly by the manifest.
-    "viewer.html", "viewer.js", "viewer.css", "options.js", "popup.js",
-    ...backgroundScripts,
+    ...RUNTIME_FILES,
+    ...bundleFiles,
+    manifest.background?.service_worker,
+    ...(manifest.background?.scripts ?? []),
     ...(manifest.content_scripts ?? []).flatMap(({ js = [], css = [] }) => [...js, ...css]),
     ...iconPaths(manifest.icons),
     ...iconPaths(manifest.action?.default_icon),
     manifest.action?.default_popup,
+    manifest.options_page,
     manifest.options_ui?.page,
     ...(manifest.declarative_net_request?.rule_resources ?? []).map(({ path }) => path),
     ...(manifest.web_accessible_resources ?? []).flatMap(({ resources }) => resources),
@@ -33,8 +34,22 @@ export function verifyFirefoxBuild(dist) {
     if (file === undefined) continue;
     const matches = file.includes("*") ? globSync(file, { cwd: dist }) : [file];
     if (!matches.some((match) => statSync(join(dist, match), { throwIfNoEntry: false })?.isFile())) {
-      throw new Error(`Firefox build is missing ${file}`);
+      throw new Error(`Build is missing ${file}`);
     }
+  }
+  return manifest;
+}
+
+export function verifyFirefoxBuild(dist) {
+  const manifest = verifyBuild(dist);
+  // Firefox ignores background.service_worker. An archive without scripts can
+  // look valid but will have no working background page.
+  const backgroundScripts = manifest.background?.scripts;
+  if (!Array.isArray(backgroundScripts) || !backgroundScripts.length) {
+    throw new Error("Firefox manifest must define background.scripts");
+  }
+  if (!manifest.browser_specific_settings?.gecko?.data_collection_permissions) {
+    throw new Error("Firefox manifest must declare data_collection_permissions (Firefox 140+)");
   }
   return manifest;
 }

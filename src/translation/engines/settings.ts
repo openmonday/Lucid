@@ -1,12 +1,5 @@
-import {
-  DEFAULT_ENGINE,
-  DEFAULT_LLM_API,
-  DEFAULT_LLM_BASE_URL,
-  DEFAULT_LLM_FALLBACK,
-  DEFAULT_LLM_MODEL,
-  LLM_API_KEY_KEY,
-  type EngineSettings,
-} from "./config.ts";
+import { loadPreferences, savePreferences } from "../../browser/preferences.ts";
+import { LLM_API_KEY_KEY, type EngineSettings } from "./config.ts";
 
 /**
  * Settings live in two places on purpose:
@@ -16,37 +9,18 @@ import {
  *   to the browser profile's sync account.
  */
 export async function loadEngineSettings(): Promise<EngineSettings> {
-  const sync = (await chrome.storage.sync.get({
-    engine: DEFAULT_ENGINE,
-    llmBaseUrl: DEFAULT_LLM_BASE_URL,
-    llmModel: DEFAULT_LLM_MODEL,
-    llmApi: DEFAULT_LLM_API,
-    llmFallback: DEFAULT_LLM_FALLBACK,
-  })) as {
-    engine?: string;
-    llmBaseUrl?: string;
-    llmModel?: string;
-    llmApi?: string;
-    llmFallback?: boolean;
-  };
-  const local = (await chrome.storage.local.get({ [LLM_API_KEY_KEY]: "" })) as Record<string, string | undefined>;
-  return {
-    engine: sync.engine === "llm" ? "llm" : "microsoft",
-    llmBaseUrl: (sync.llmBaseUrl ?? DEFAULT_LLM_BASE_URL).trim() || DEFAULT_LLM_BASE_URL,
-    llmModel: (sync.llmModel ?? DEFAULT_LLM_MODEL).trim() || DEFAULT_LLM_MODEL,
-    llmApi: sync.llmApi === "chat" ? "chat" : "responses",
-    llmFallback: sync.llmFallback !== false,
-    llmApiKey: (local[LLM_API_KEY_KEY] ?? "").trim(),
-  };
+  const [sync, local] = await Promise.all([
+    loadPreferences("engine", "llmBaseUrl", "llmModel", "llmApi", "llmFallback"),
+    chrome.storage.local.get(LLM_API_KEY_KEY),
+  ]);
+  const key = local[LLM_API_KEY_KEY];
+  return { ...sync, llmApiKey: typeof key === "string" ? key.trim() : "" };
 }
 
 export async function saveEngineSettings(settings: EngineSettings): Promise<void> {
-  await chrome.storage.sync.set({
-    engine: settings.engine,
-    llmBaseUrl: settings.llmBaseUrl.trim(),
-    llmModel: settings.llmModel.trim(),
-    llmApi: settings.llmApi,
-    llmFallback: settings.llmFallback,
-  });
-  await chrome.storage.local.set({ [LLM_API_KEY_KEY]: settings.llmApiKey.trim() });
+  const { llmApiKey, ...sync } = settings;
+  await Promise.all([
+    savePreferences({ ...sync, llmBaseUrl: sync.llmBaseUrl.trim(), llmModel: sync.llmModel.trim() }),
+    chrome.storage.local.set({ [LLM_API_KEY_KEY]: llmApiKey.trim() }),
+  ]);
 }

@@ -1,7 +1,11 @@
 import MarkdownIt from "markdown-it";
 import hljs from "highlight.js/lib/common";
 import { katex as katexPlugin } from "@mdit/plugin-katex";
+import { tasklist } from "@mdit/plugin-tasklist";
+import { alert } from "@mdit/plugin-alert";
+import { footnote } from "@mdit/plugin-footnote";
 import DOMPurify from "dompurify";
+import GithubSlugger from "github-slugger";
 import { splitFrontmatter } from "./frontmatter.ts";
 import { createMetadataCard } from "./metadata-card.ts";
 
@@ -49,7 +53,10 @@ const LANGUAGE_NAMES: Record<string, string> = {
 };
 
 const md = new MarkdownIt({
-  html: false,
+  // README files routinely use HTML for layout (<details>, <img align>). The
+  // rendered document is sanitized below, and <style> is dropped so a file
+  // cannot restyle the viewer itself.
+  html: true,
   linkify: true,
   highlight(code, lang) {
     if (lang && hljs.getLanguage(lang)) {
@@ -70,16 +77,19 @@ md.use(katexPlugin, {
   trust: false,
   output: "htmlAndMathml",
 });
+md.use(tasklist, { disabled: true });
+md.use(alert, { deep: true });
+md.use(footnote);
 const SANITIZE = {
   USE_PROFILES: { html: true, mathMl: true, svg: true },
   ADD_TAGS: ["semantics", "annotation"],
   ADD_ATTR: ["encoding"],
+  FORBID_TAGS: ["style"],
 };
 
 function languageName(code: HTMLElement): string {
-  const match = /(?:^|\s)language-([^\s]+)/.exec(code.className);
-  if (!match) return "Text";
-  const lang = match[1].toLowerCase();
+  const lang = /(?:^|\s)language-(\S+)/.exec(code.className)?.[1]?.toLowerCase();
+  if (!lang) return "Text";
   return LANGUAGE_NAMES[lang] ?? lang.replace(/^./, c => c.toUpperCase());
 }
 
@@ -133,6 +143,42 @@ function enhanceCodeBlocks(root: HTMLElement) {
   });
 }
 
+/**
+ * Give headings GitHub-compatible ids so in-document links such as a README's
+ * table of contents (`[Install](#install)`) work, and add a hover anchor.
+ * Done after sanitizing: DOMPurify strips ids that collide with DOM property
+ * names (`title`, `images`, ...), which are common heading words.
+ */
+function addHeadingAnchors(root: HTMLElement) {
+  const slugger = new GithubSlugger();
+  root.querySelectorAll<HTMLHeadingElement>("h1, h2, h3, h4, h5, h6").forEach(heading => {
+    const id = slugger.slug(heading.textContent ?? "");
+    if (!id) return;
+    heading.id = id;
+    const anchor = document.createElement("a");
+    anchor.className = "heading-anchor notranslate";
+    anchor.href = `#${encodeURIComponent(id)}`;
+    anchor.setAttribute("aria-label", `Link to ${heading.textContent?.trim() ?? "section"}`);
+    anchor.setAttribute("translate", "no");
+    anchor.textContent = "#";
+    heading.prepend(anchor);
+  });
+}
+
+/** Content renders after load, so the browser's own jump to `#fragment` has already been missed. */
+export function scrollToFragment(): void {
+  const id = decodeFragment(location.hash.slice(1));
+  if (id) document.getElementById(id)?.scrollIntoView();
+}
+
+function decodeFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+}
+
 /** Render Markdown into a container, including metadata, links, and code blocks. */
 export function renderMarkdown(container: HTMLElement, text: string): void {
   const { body, metadata } = splitFrontmatter(text);
@@ -140,9 +186,14 @@ export function renderMarkdown(container: HTMLElement, text: string): void {
   if (metadata && Object.keys(metadata).length > 0) {
     container.prepend(createMetadataCard(metadata));
   }
-  container.querySelectorAll("a[href]").forEach(a => {
-    const href = (a as HTMLAnchorElement).href;
-    if (/^https?:/.test(href)) { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noreferrer"); }
+  // Test the written href, not the resolved `a.href`: on an http(s) page a
+  // relative link or a `#footnote` would otherwise count as external.
+  container.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(a => {
+    if (/^https?:\/\//i.test(a.getAttribute("href") ?? "")) {
+      a.target = "_blank";
+      a.rel = "noreferrer";
+    }
   });
+  addHeadingAnchors(container);
   enhanceCodeBlocks(container);
 }

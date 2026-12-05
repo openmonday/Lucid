@@ -53,6 +53,12 @@ const ICONS: Record<IconName, string> = {
     '<path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/>',
 };
 
+/** Mark UI chrome and identifiers that page translation must leave alone. */
+function noTranslate<T extends Element>(element: T): T {
+  element.setAttribute("translate", "no");
+  return element;
+}
+
 function span(className: string, text?: string): HTMLSpanElement {
   const element = document.createElement("span");
   element.className = className;
@@ -147,7 +153,7 @@ function appendTags(target: HTMLElement, values: unknown[]): void {
     appendEmpty(target);
     return;
   }
-  const list = span("metadata-tag-list");
+  const list = noTranslate(span("metadata-tag-list"));
   for (const tag of tags) list.append(span("metadata-tag", tag));
   target.append(list);
 }
@@ -171,6 +177,7 @@ function appendLink(target: HTMLElement, value: string): void {
   const href = value.trim();
   const link = document.createElement("a");
   link.className = "metadata-link";
+  noTranslate(link);
   link.href = href;
   link.target = "_blank";
   link.rel = "noreferrer";
@@ -181,6 +188,7 @@ function appendLink(target: HTMLElement, value: string): void {
 function appendDate(target: HTMLElement, date: Date, raw: string, withTime: boolean): void {
   const time = document.createElement("time");
   time.className = "metadata-date";
+  noTranslate(time);
   time.dateTime = raw;
   time.textContent = formatDate(date, withTime);
   target.append(time);
@@ -235,7 +243,7 @@ function appendValue(target: HTMLElement, key: string, value: unknown): void {
     return;
   }
   if (typeof value === "number" || typeof value === "bigint") {
-    target.append(span("metadata-number", String(value)));
+    target.append(noTranslate(span("metadata-number", String(value))));
     return;
   }
   if (value instanceof Date) {
@@ -255,6 +263,7 @@ function appendValue(target: HTMLElement, key: string, value: unknown): void {
     }
     const code = document.createElement("code");
     code.className = "metadata-code";
+    noTranslate(code);
     code.textContent = text;
     target.append(code);
     return;
@@ -272,7 +281,7 @@ export function createMetadataCard(metadata: Metadata): HTMLElement {
   card.className = "metadata-card";
   card.open = true;
 
-  const summary = document.createElement("summary");
+  const summary = noTranslate(document.createElement("summary"));
   summary.className = "metadata-head";
 
   const heading = span("metadata-heading");
@@ -291,7 +300,7 @@ export function createMetadataCard(metadata: Metadata): HTMLElement {
     const row = document.createElement("div");
     row.className = "metadata-row";
 
-    const term = document.createElement("dt");
+    const term = noTranslate(document.createElement("dt"));
     term.className = "metadata-key";
     term.append(icon(valueIcon(key, value)), span("metadata-key-text", key));
 

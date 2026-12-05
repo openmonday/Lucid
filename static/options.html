@@ -1,46 +1,153 @@
 <!doctype html>
-<html>
-<head><meta charset="utf-8"><title>Lucid Options</title>
-<style>body{font:14px sans-serif;margin:24px;max-width:480px} label{display:block;margin:12px 0} label.inline{display:flex;gap:6px;align-items:center} fieldset{border:1px solid #ccc;border-radius:6px;margin:16px 0;padding:4px 12px} input:not([type=checkbox]),select{width:100%;box-sizing:border-box;padding:4px} #llm-test-result{white-space:pre-wrap;color:#555;min-height:1.2em}</style></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Lucid Settings</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { padding: 28px 20px 48px; }
+    main { max-width: 640px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .saved { color: var(--success); font-size: 12px; font-weight: 550; opacity: 0; transition: opacity .2s; }
+    .saved.show { opacity: 1; }
+    .saved.error { color: var(--danger); }
+    section { margin-bottom: 22px; }
+
+    .row select, .field input, .field select {
+      height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--soft); transition: border-color .15s, background .15s;
+    }
+    .row select { min-width: 190px; max-width: 50%; cursor: pointer; }
+    select { cursor: pointer; }
+    .row select:hover, .field input:hover, .field select:hover { background: var(--soft-hover); }
+    .field input:focus, .field select:focus { background: var(--card); border-color: var(--accent); }
+    .field input:invalid:not(:focus):not(:placeholder-shown) { border-color: var(--danger); }
+
+    .stack { display: grid; gap: 12px; padding: 13px; }
+    .stack[aria-disabled="true"] { display: none; }
+    .field { display: grid; gap: 5px; }
+    .field-name { font-weight: 550; }
+    .field small { color: var(--sub); font-size: 11.5px; }
+    .field input, .field select { width: 100%; }
+    .key { display: flex; gap: 6px; }
+    .key input { flex: 1; min-width: 0; }
+    .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .check input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .result { flex: 1 1 100%; min-height: 1.2em; padding: 9px 11px; border-radius: 10px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .result:empty { display: none; }
+    .result.ok { color: var(--success); }
+    .result.fail { color: var(--danger); }
+    .result .meta { display: block; color: var(--sub); font-size: 11px; margin-top: 2px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .row .btn { flex: none; }
+
+    @media (max-width: 520px) {
+      .row { flex-wrap: wrap; }
+      .row select { max-width: none; flex: 1 1 100%; }
+    }
+  </style>
+</head>
 <body>
-<h2>Lucid</h2>
-<label>Translation engine
-  <select id="engine"></select>
-</label>
-<fieldset id="llm-config">
-  <legend>LLM settings</legend>
-  <label>Base URL
-    <input id="llmBaseUrl" type="url" spellcheck="false" placeholder="https://api.apikey.fan/v1">
-  </label>
-  <label>Model
-    <input id="llmModel" spellcheck="false" placeholder="gpt-6.1-terra">
-  </label>
-  <label>API style
-    <select id="llmApi"></select>
-  </label>
-  <label>API key (stored locally, never synced)
-    <input id="llmApiKey" type="password" spellcheck="false" autocomplete="off" placeholder="sk-...">
-  </label>
-  <label class="inline">
-    <input id="llmFallback" type="checkbox"> Fall back to Microsoft Translator on failure
-  </label>
-  <button id="llm-test" type="button">Test translation</button>
-  <p id="llm-test-result"></p>
-</fieldset>
-<label>Target language
-  <select id="target"></select>
-</label>
-<label>What to translate
-  <select id="translationScope"></select>
-</label>
-<label>Translation text theme
-  <select id="translationTheme"></select>
-</label>
-<label>Markdown viewer theme
-  <select id="viewerTheme"></select>
-</label>
-<p><a id="viewer" href="viewer.html" target="_blank">Open the local file viewer</a></p>
-<p id="status"></p>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7h7M7.5 7v10M5 17c2.5-1 4-3 4.5-6M9.5 11c.5 3 2 5 4.5 6"/><path d="M13 20l4-9 4 9M14.5 17h5"/></svg>
+      </div>
+      <div><h1>Lucid settings</h1><p>Changes are saved automatically</p></div>
+    </div>
+    <span class="saved" id="saved" role="status" aria-live="polite"></span>
+  </header>
+
+  <section>
+    <h2 class="group-label">Translation</h2>
+    <div class="group">
+      <label class="row">
+        <span class="label"><b>Target language</b><small>Pages are translated into this language</small></span>
+        <select id="target"></select>
+      </label>
+      <label class="row">
+        <span class="label"><b>What to translate</b><small>Main content skips menus, sidebars, and buttons</small></span>
+        <select id="translationScope"></select>
+      </label>
+      <label class="row">
+        <span class="label"><b>Translation engine</b><small>Microsoft Translator needs no setup</small></span>
+        <select id="engine"></select>
+      </label>
+      <div class="stack" id="llm-config">
+        <label class="field">
+          <span class="field-name">Base URL</span>
+          <input id="llmBaseUrl" type="url" required spellcheck="false" placeholder="https://api.openai.com/v1">
+          <small>An OpenAI-compatible endpoint, without the <code>/responses</code> path</small>
+        </label>
+        <label class="field">
+          <span class="field-name">Model</span>
+          <input id="llmModel" required spellcheck="false" placeholder="model name">
+        </label>
+        <label class="field">
+          <span class="field-name">API style</span>
+          <select id="llmApi"></select>
+        </label>
+        <div class="field">
+          <label class="field-name" for="llmApiKey">API key</label>
+          <div class="key">
+            <input id="llmApiKey" type="password" spellcheck="false" autocomplete="off" placeholder="sk-…">
+            <button class="btn" id="reveal-key" type="button" aria-pressed="false">Show</button>
+          </div>
+          <small>Stored only in this browser and never synced</small>
+        </div>
+        <label class="check">
+          <input id="llmFallback" type="checkbox">
+          <span>Fall back to Microsoft Translator when the LLM fails</span>
+        </label>
+        <div class="actions">
+          <button class="btn primary" id="llm-test" type="button">Test connection</button>
+          <p class="result" id="llm-test-result" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="group-label">Appearance</h2>
+    <div class="group">
+      <div class="row">
+        <span class="label" id="dark-label"><b>Dark mode</b><small>Darken light pages when the system is in dark mode</small></span>
+        <button class="switch" id="darkMode" aria-labelledby="dark-label"></button>
+      </div>
+      <label class="row">
+        <span class="label"><b>Translation style</b></span>
+        <select id="translationTheme"></select>
+      </label>
+      <label class="row">
+        <span class="label"><b>Markdown viewer theme</b></span>
+        <select id="viewerTheme"></select>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="group-label">Tools</h2>
+    <div class="group">
+      <div class="row">
+        <span class="label"><b>Markdown viewer</b><small>Open or drop a local Markdown file</small></span>
+        <a class="btn" href="viewer.html" target="_blank">Open viewer</a>
+      </div>
+      <div class="row">
+        <span class="label"><b>Keyboard shortcut</b><small id="shortcut-help"></small></span>
+        <kbd id="shortcut-key"></kbd>
+      </div>
+      <div class="row">
+        <span class="label"><b>Translation cache</b><small id="cache-status">Translations are reused across pages</small></span>
+        <button class="btn" id="clear-cache" type="button">Clear</button>
+      </div>
+    </div>
+  </section>
+</main>
 <script type="module" src="options.js"></script>
 </body>
 </html>

@@ -418,3 +418,53 @@ body.dragging #drop { border-color: var(--clay); background: var(--clay-soft); }
 #content th { background: var(--ghost); font-weight: 600; }
 #content tr:last-child td { border-bottom: 0; }
 #content input[type=checkbox] { margin-right: .5em; accent-color: var(--clay); }
+
+/* Local files: hidden until the content script has replaced the raw text. */
+html[data-lucid-pending] { visibility: hidden; }
+
+/* ---- heading anchors ---- */
+#content :is(h1, h2, h3, h4, h5, h6) { position: relative; scroll-margin-top: 24px; }
+#content .heading-anchor {
+  position: absolute; right: 100%; padding-right: .3em;
+  color: var(--muted); font-weight: 400; text-decoration: none;
+  opacity: 0; transition: opacity .15s;
+}
+#content :is(h1, h2, h3, h4, h5, h6):hover .heading-anchor,
+#content .heading-anchor:focus-visible { opacity: 1; }
+#content .heading-anchor:hover { color: var(--clay); }
+
+/* ---- task lists ---- */
+#content .task-list-container { padding-left: .4em; list-style: none; }
+#content .task-list-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .2em; }
+#content .task-list-item > ul,
+#content .task-list-item > ol { flex-basis: 100%; }
+#content .task-list-item-checkbox { margin: 0 .45em 0 0; transform: translateY(1px); }
+
+/* ---- GitHub alerts ---- */
+#content .markdown-alert {
+  --alert: var(--clay);
+  margin: 0 0 1.1em; padding: .7em 1.1em;
+  background: color-mix(in srgb, var(--alert) 7%, transparent);
+  border-left: 3px solid var(--alert); border-radius: 0 10px 10px 0;
+}
+#content .markdown-alert > :last-child { margin-bottom: 0; }
+#content .markdown-alert-title { margin: 0 0 .3em; color: var(--alert); font-weight: 600; text-transform: lowercase; }
+#content .markdown-alert-title::first-letter { text-transform: uppercase; }
+#content .markdown-alert-note { --alert: #3b7dd8; }
+#content .markdown-alert-tip { --alert: #3c8a4c; }
+#content .markdown-alert-important { --alert: #8a5cd6; }
+#content .markdown-alert-warning { --alert: #b07b16; }
+#content .markdown-alert-caution { --alert: #c94a3f; }
+@media (prefers-color-scheme: dark) {
+  #content .markdown-alert-note { --alert: #79aaf0; }
+  #content .markdown-alert-tip { --alert: #7cc68b; }
+  #content .markdown-alert-important { --alert: #b79af0; }
+  #content .markdown-alert-warning { --alert: #e0b25a; }
+  #content .markdown-alert-caution { --alert: #f08a80; }
+}
+
+/* ---- footnotes ---- */
+#content .footnote-ref a { text-decoration: none; font-size: .8em; }
+#content .footnotes-sep { margin-top: 2.5em; }
+#content .footnotes { color: var(--text-2); font-size: .9em; }
+#content .footnote-backref { text-decoration: none; }

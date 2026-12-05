@@ -1,8 +1,8 @@
 // Capture native messaging before importing Dark Reader, which installs its shim.
 import { installSendMessageRouter } from "./native-messaging.ts";
 import * as DarkReader from "darkreader";
-import { DEFAULT_DARK_MODE } from "../browser/preferences.ts";
-import type { FetchStylesheetRequest, FetchStylesheetResponse } from "../browser/messages.ts";
+import { sendToBackground } from "../browser/messages.ts";
+import { DEFAULT_PREFERENCES, loadPreferences, onPreferencesChanged } from "../browser/preferences.ts";
 import { hasNativeDarkTheme, waitForStyles } from "./native-theme.ts";
 
 /*
@@ -51,7 +51,7 @@ function fixesForHost(hostname: string): DarkReader.DynamicThemeFix | undefined 
   return undefined;
 }
 
-let enabled = DEFAULT_DARK_MODE;
+let enabled = DEFAULT_PREFERENCES.darkMode;
 let applied = false;
 let generation = 0;
 
@@ -164,30 +164,21 @@ export function installDarkMode(): void {
       // Fall through to the privileged fetch.
     }
 
-    const result = (await chrome.runtime.sendMessage({
-      type: "fetch-stylesheet",
-      url,
-    } satisfies FetchStylesheetRequest)) as FetchStylesheetResponse | undefined;
-
-    if (!result?.ok) {
-      throw new Error(result?.error ?? `Could not fetch ${url}`);
-    }
+    const result = await sendToBackground({ type: "fetch-stylesheet", url });
+    if (!result.ok) throw new Error(result.error);
     return new Response(result.text, {
       status: 200,
       headers: { "content-type": result.contentType },
     });
   });
 
-  chrome.storage.sync
-    .get({ darkMode: DEFAULT_DARK_MODE })
-    .then((value) => {
-      enabled = value.darkMode !== false;
-      void evaluate();
-    });
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "sync" || !changes.darkMode) return;
-    enabled = changes.darkMode.newValue !== false;
+  void loadPreferences("darkMode").then(({ darkMode }) => {
+    enabled = darkMode;
+    void evaluate();
+  });
+  onPreferencesChanged(changes => {
+    if (changes.darkMode === undefined) return;
+    enabled = changes.darkMode;
     void evaluate();
   });
 

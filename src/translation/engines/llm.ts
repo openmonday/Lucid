@@ -1,6 +1,6 @@
-import { LANGUAGES } from "../../browser/preferences.ts";
+import pLimit from "p-limit";
+import { languageName } from "../../browser/preferences.ts";
 import { PLACEHOLDER } from "../placeholders.ts";
-import { glossaryLines } from "./glossary.ts";
 import type { EngineSettings } from "./config.ts";
 import { ConfigError, type TranslationProvider } from "./types.ts";
 
@@ -14,22 +14,17 @@ import { ConfigError, type TranslationProvider } from "./types.ts";
  */
 
 /** Bump on any prompt or protocol change; part of the cache signature. */
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 const MAX_SEGMENTS = 12;
 const MAX_CHARS = 4_000;
 const CONCURRENCY = 2;
 const TIMEOUT = 45_000;
 const RETRY_DELAY = 800;
-
-function languageName(target: string): string {
-  return LANGUAGES.find(([code]) => code === target)?.[1] ?? target;
-}
+const MAX_RETRY_DELAY = 10_000;
 
 export function buildSystemPrompt(target: string, count: number): string {
-  const language = languageName(target);
-  const glossary = glossaryLines(target);
   return [
-    `You translate web page text into ${language}.`,
+    `You translate web page text into ${languageName(target)}.`,
     "",
     "Rules:",
     `1. Reply with JSON only: {"translations": [...]} containing exactly ${count} strings, in input order.`,
@@ -37,7 +32,6 @@ export function buildSystemPrompt(target: string, count: number): string {
     "3. Copy these verbatim: [ZT_KEEP_<n>] placeholders, URLs, e-mail addresses, numbers and units, inline code, code identifiers (snake_case, camelCase, kebab-case, dotted.paths, foo()), and product/API/language names.",
     "4. Use established software-engineering terminology instead of word-by-word renderings. Headings and short labels are terminology, not prose to paraphrase.",
     "5. Preserve the paragraph count: one input segment yields one output string.",
-    ...(glossary ? ["", glossary] : []),
   ].join("\n");
 }
 
@@ -57,7 +51,7 @@ export function parseTranslations(raw: string, expected: number): string[] | nul
   } catch {
     return null;
   }
-  const list = (data as { translations?: unknown })?.translations;
+  const list = (data as { translations?: unknown } | null)?.translations;
   if (!Array.isArray(list) || list.length !== expected) return null;
   if (!list.every(item => typeof item === "string" && item.trim() !== "")) return null;
   return list as string[];
@@ -65,21 +59,22 @@ export function parseTranslations(raw: string, expected: number): string[] | nul
 
 /** Placeholders the translation dropped or invented. Empty means intact. */
 export function placeholderDiff(source: string, translated: string): string[] {
-  const of = (text: string) => [...new Set(text.match(PLACEHOLDER) ?? [])].sort();
+  const of = (text: string) => new Set(text.match(PLACEHOLDER) ?? []);
   const wanted = of(source);
   const found = of(translated);
   return [
-    ...wanted.filter(token => !found.includes(token)),
-    ...found.filter(token => !wanted.includes(token)),
-  ];
+    ...[...wanted].filter(token => !found.has(token)),
+    ...[...found].filter(token => !wanted.has(token)),
+  ].sort();
 }
 
-function split(texts: string[]): string[][] {
+/** Group texts into requests bounded by segment count and total characters. */
+export function splitBatches(texts: string[], maxSegments = MAX_SEGMENTS, maxChars = MAX_CHARS): string[][] {
   const batches: string[][] = [];
   let batch: string[] = [];
   let size = 0;
   for (const text of texts) {
-    if (batch.length && (batch.length >= MAX_SEGMENTS || size + text.length > MAX_CHARS)) {
+    if (batch.length && (batch.length >= maxSegments || size + text.length > maxChars)) {
       batches.push(batch);
       batch = [];
       size = 0;
@@ -91,36 +86,48 @@ function split(texts: string[]): string[][] {
   return batches;
 }
 
-async function postJson(url: string, key: string, body: unknown, attempt = 0): Promise<unknown> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT),
-  });
-  if (!response.ok) {
-    const detail = (await response.text()).slice(0, 300).trim();
+/** Delay before a retry: the server's `Retry-After` when present, within bounds. */
+export function retryDelay(header: string | null, now = Date.now()): number {
+  if (!header) return RETRY_DELAY;
+  const seconds = Number(header);
+  const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - now;
+  return Number.isFinite(delay) ? Math.min(MAX_RETRY_DELAY, Math.max(RETRY_DELAY, delay)) : RETRY_DELAY;
+}
+
+async function postJson(url: string, key: string, body: unknown): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT),
+    });
+    if (response.ok) return response.json();
+
+    const detail = (await response.text().catch(() => "")).slice(0, 300).trim();
     const retryable = response.status === 429 || response.status >= 500;
     if (retryable && attempt === 0) {
-      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY));
-      return postJson(url, key, body, 1);
+      await new Promise(resolve => setTimeout(resolve, retryDelay(response.headers.get("retry-after"))));
+      continue;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new ConfigError(`LLM ${response.status}: check the API key${detail ? ` (${detail})` : ""}`);
     }
     throw new Error(`LLM ${response.status}${detail ? `: ${detail}` : ""}`);
   }
-  return response.json();
 }
 
 export function responseText(data: unknown): string {
-  const payload = data as { output_text?: unknown; output?: unknown };
+  const payload = (data ?? {}) as { output_text?: unknown; output?: unknown };
   if (typeof payload.output_text === "string") return payload.output_text;
   // Some gateways omit the convenience field; walk the raw Responses output.
   if (!Array.isArray(payload.output)) return "";
   const parts: string[] = [];
   for (const item of payload.output) {
-    const content = (item as { content?: unknown })?.content;
+    const content = (item as { content?: unknown } | null)?.content;
     if (!Array.isArray(content)) continue;
     for (const piece of content) {
-      const text = (piece as { text?: unknown })?.text;
+      const text = (piece as { text?: unknown } | null)?.text;
       if (typeof text === "string") parts.push(text);
     }
   }
@@ -128,12 +135,15 @@ export function responseText(data: unknown): string {
 }
 
 export function chatText(data: unknown): string {
-  const choice = (data as { choices?: unknown })?.choices;
-  if (!Array.isArray(choice)) return "";
-  const content = (choice[0] as { message?: { content?: unknown } })?.message?.content;
+  const choices = (data as { choices?: unknown } | null)?.choices;
+  if (!Array.isArray(choices)) return "";
+  const content = (choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content;
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
-  return content.map(part => (typeof (part as { text?: unknown })?.text === "string" ? (part as { text: string }).text : "")).join("");
+  return content
+    .map(part => (part as { text?: unknown } | null)?.text)
+    .filter((text): text is string => typeof text === "string")
+    .join("");
 }
 
 function requestBody(settings: EngineSettings, system: string, user: string) {
@@ -156,30 +166,38 @@ function requestBody(settings: EngineSettings, system: string, user: string) {
   };
 }
 
-async function translateBatch(segments: string[], target: string, settings: EngineSettings): Promise<string[]> {
+async function requestTranslations(segments: string[], target: string, settings: EngineSettings) {
   const base = settings.llmBaseUrl.replace(/\/+$/, "");
   const url = settings.llmApi === "chat" ? `${base}/chat/completions` : `${base}/responses`;
-  const system = buildSystemPrompt(target, segments.length);
-  const data = await postJson(url, settings.llmApiKey, requestBody(settings, system, buildUserPayload(segments)));
-  const raw = settings.llmApi === "chat" ? chatText(data) : responseText(data);
-  const parsed = parseTranslations(raw, segments.length);
-  if (parsed && parsed.every((text, i) => placeholderDiff(segments[i], text).length === 0)) return parsed;
+  const body = requestBody(settings, buildSystemPrompt(target, segments.length), buildUserPayload(segments));
+  const data = await postJson(url, settings.llmApiKey, body);
+  return parseTranslations(settings.llmApi === "chat" ? chatText(data) : responseText(data), segments.length);
+}
 
+const intact = (source: string, translated: string | undefined): translated is string =>
+  translated !== undefined && placeholderDiff(source, translated).length === 0;
+
+async function translateBatch(segments: string[], target: string, settings: EngineSettings): Promise<string[]> {
+  const parsed = await requestTranslations(segments, target, settings);
   // One bad segment should not cost the whole batch: retry the failures alone,
   // which also gives the model the best chance of keeping placeholders intact.
-  const results = new Array<string>(segments.length);
-  if (parsed) results.splice(0, results.length, ...parsed);
-  const failed = segments.map((_, i) => i).filter(i => !results[i] || placeholderDiff(segments[i].trim(), results[i]).length);
-  for (const index of failed) {
-    const one = await postJson(url, settings.llmApiKey, requestBody(settings, buildSystemPrompt(target, 1), buildUserPayload([segments[index]])));
-    const single = parseTranslations(settings.llmApi === "chat" ? chatText(one) : responseText(one), 1);
-    if (!single || placeholderDiff(segments[index], single[0]).length) {
-      throw new Error("LLM returned an unusable translation");
+  // Retries run one at a time so a wholly unparsable reply cannot burst the API.
+  const results: string[] = [];
+  for (const [index, segment] of segments.entries()) {
+    const translated = parsed?.[index];
+    if (intact(segment, translated)) {
+      results.push(translated);
+      continue;
     }
-    results[index] = single[0];
+    const single = (await requestTranslations([segment], target, settings))?.[0];
+    if (!intact(segment, single)) throw new Error("LLM returned an unusable translation");
+    results.push(single);
   }
   return results;
 }
+
+// Shared across calls so several tabs translating at once stay within the budget.
+const limit = pLimit(CONCURRENCY);
 
 export const llmProvider: TranslationProvider = {
   id: "llm",
@@ -190,18 +208,7 @@ export const llmProvider: TranslationProvider = {
   async translate(texts, target, settings) {
     if (!settings.llmApiKey) throw new ConfigError("Add an LLM API key in the Lucid options page");
     if (!settings.llmBaseUrl || !settings.llmModel) throw new ConfigError("Set the LLM base URL and model");
-
-    const batches = split(texts);
-    const results = new Array<string[]>(batches.length);
-    let next = 0;
-    const worker = async () => {
-      for (;;) {
-        const index = next++;
-        if (index >= batches.length) return;
-        results[index] = await translateBatch(batches[index], target, settings);
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker));
+    const results = await limit.map(splitBatches(texts), batch => translateBatch(batch, target, settings));
     return results.flat();
   },
 };

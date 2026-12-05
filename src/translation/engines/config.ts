@@ -1,13 +1,15 @@
+import type { Choice } from "../../browser/preferences.ts";
+
 export type EngineId = "microsoft" | "llm";
 export const DEFAULT_ENGINE: EngineId = "microsoft";
-export const ENGINES: [EngineId, string][] = [
+export const ENGINES: Choice<EngineId> = [
   ["microsoft", "Microsoft Translator (free, no setup)"],
   ["llm", "Custom LLM (OpenAI-compatible)"],
 ];
 
 /** `responses` is the OpenAI Responses API; `chat` is /chat/completions. */
 export type LlmApiStyle = "responses" | "chat";
-export const LLM_APIS: [LlmApiStyle, string][] = [
+export const LLM_APIS: Choice<LlmApiStyle> = [
   ["responses", "Responses API (/responses)"],
   ["chat", "Chat completions (/chat/completions)"],
 ];

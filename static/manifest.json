@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Lucid",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Web translation, Markdown viewing, and automatic dark mode.",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
     "tabs",
+    "scripting",
     "declarativeNetRequest"
   ],
   "host_permissions": [
@@ -28,20 +29,24 @@
       "js": [
         "content.js"
       ],
-      "run_at": "document_idle",
-      "css": [
-        "vendor/katex/katex.min.css"
-      ]
+      "run_at": "document_idle"
     },
     {
       "matches": [
-        "file:///*"
+        "file:///*.md",
+        "file:///*.MD",
+        "file:///*.Md",
+        "file:///*.markdown",
+        "file:///*.MARKDOWN",
+        "file:///*.mdown",
+        "file:///*.mkd"
       ],
       "js": [
         "markdown-file.js"
       ],
       "css": [
-        "vendor/katex/katex.min.css"
+        "vendor/katex/katex.min.css",
+        "viewer.css"
       ],
       "run_at": "document_start"
     }
@@ -53,7 +58,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "Toggle translation (Alt+A)",
+    "default_title": "Lucid",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",
@@ -82,8 +87,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "viewer.css",
-        "vendor/katex/katex.min.css",
         "vendor/katex/fonts/*"
       ],
       "matches": [

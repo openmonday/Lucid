@@ -24,13 +24,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Lucid also bundles KaTeX and the mdit-plugins KaTeX integration under the MIT License (same terms as above).
+Lucid also bundles KaTeX and the mdit-plugins Markdown integrations under the MIT License (same terms as above).
 
 KaTeX
 https://github.com/KaTeX/KaTeX
 Copyright (c) 2013-2020 Khan Academy and other contributors
 
-@mdit/plugin-katex, @mdit/plugin-tex, and @mdit/helper
+@mdit/plugin-katex, @mdit/plugin-tex, @mdit/plugin-tasklist, @mdit/plugin-alert,
+@mdit/plugin-footnote, and @mdit/helper
 https://github.com/mdit-plugins/mdit-plugins
 Copyright (c) 2021-present Mr.Hope
 
@@ -65,3 +66,36 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+The following components are also bundled. MIT-licensed components use the
+same terms as the MIT License reproduced above.
+
+markdown-it, linkify-it, mdurl, uc.micro, punycode.js (MIT)
+https://github.com/markdown-it
+Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin; (c) Mathias Bynens (punycode.js)
+
+entities (BSD-2-Clause)
+https://github.com/fb55/entities
+Copyright (c) Felix Böhm. Redistribution in binary form must reproduce this
+notice; provided "as is" without warranty of any kind.
+
+js-yaml (MIT)
+https://github.com/nodeca/js-yaml
+Copyright (c) 2011-2015 Vitaly Puzrin
+
+argparse (Python Software Foundation License 2.0)
+https://github.com/nodeca/argparse
+Copyright (c) 2020 argparse.js authors
+
+DOMPurify (Apache-2.0 or MPL-2.0; used under Apache-2.0)
+https://github.com/cure53/DOMPurify
+Copyright (c) Cure53 and other contributors
+
+github-slugger (ISC)
+https://github.com/Flet/github-slugger
+Copyright (c) 2015, Dan Flettre
+
+p-limit and yocto-queue (MIT)
+https://github.com/sindresorhus/p-limit
+Copyright (c) Sindre Sorhus
