@@ -1,28 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4f8bff"/>
-      <stop offset="1" stop-color="#1a62e8"/>
+      <stop offset="0" stop-color="#222736"/>
+      <stop offset="1" stop-color="#13161f"/>
     </linearGradient>
-    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#eef3fb"/>
-    </linearGradient>
+    <radialGradient id="glow" cx="0.38" cy="0.34" r="0.55">
+      <stop offset="0" stop-color="#f6efe0" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#f6efe0" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescent">
+      <rect width="128" height="128" fill="#000"/>
+      <circle cx="50" cy="44" r="19" fill="#fff"/>
+      <circle cx="59" cy="37" r="15.5" fill="#000"/>
+    </mask>
   </defs>
 
   <!-- rounded app tile -->
   <rect width="128" height="128" rx="30" fill="url(#bg)"/>
-  <rect width="128" height="128" rx="30" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5"/>
+  <rect width="128" height="128" rx="30" fill="url(#glow)"/>
+  <rect width="128" height="128" rx="30" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="1.5"/>
 
-  <!-- source glyph: letter A on the blue field -->
-  <path d="M26 82 L41 40 h9 L65 82 h-11 l-2.8-8.8 h-12.2 L36.5 82 Z M39.9 51 L35.7 64 h9.1 Z"
-        fill="#ffffff" fill-opacity=".95"/>
+  <!-- crescent moon -->
+  <rect x="28" y="22" width="44" height="44" fill="#f6efe0" mask="url(#crescent)"/>
 
-  <!-- target card: a rounded tile with a clean CJK-style mark -->
-  <g transform="translate(57 44)">
-    <rect width="54" height="54" rx="15" fill="url(#card)"/>
-    <path d="M14 16 h26 M27 16 v24 M19 27 h16 M19 36 h16"
-          fill="none" stroke="#1a62e8" stroke-width="4"
-          stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+  <!-- bilingual reading lines -->
+  <rect x="30" y="75" width="68" height="8.5" rx="4.25" fill="#f6efe0" fill-opacity=".94"/>
+  <rect x="30" y="91" width="46" height="8.5" rx="4.25" fill="#e08264"/>
 </svg>

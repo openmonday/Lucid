@@ -37,10 +37,10 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; strok
 /* brand */
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .logo {
-  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none;
-  background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: var(--shadow-sm);
+  width: 30px; height: 30px; border-radius: 9px; overflow: hidden; flex: none;
+  box-shadow: var(--shadow-sm);
 }
-.logo svg { width: 19px; height: 19px; stroke: #fff; stroke-width: 2; }
+.logo img { display: block; width: 100%; height: 100%; }
 .brand h1 { font-size: 15px; font-weight: 650; letter-spacing: -.2px; }
 .brand p { font-size: 11px; color: var(--sub); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
